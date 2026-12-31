@@ -1,5 +1,5 @@
 # Changelog
-## 0.7.1 (not released)
+## 0.7.1 (released Dec 31)
 - **Fixed: inside runs against a rush.** Blockers chose in turn, so the last lineman could be left with a linebacker on the far side and never reach that man. On runs up the middle (inside runs, Keeper, Draw) the closest blocker and defender now pair off first.
 - **Fixed: Inside right.** The runner now lines up on the quarterback's left and crosses over, as he does on the other side for Inside left. It went from 2.0 to 3.3 yards, and lost ground on 36% of runs instead of 54%. Inside left: from 3.2 to 3.8 yards, and 27% instead of 45%.
 - **Run defense is stronger** (`runShed` 0.36 to 0.51), so that the fixes do not make computer games too high-scoring. This shortens other runs: Outside left 6.6 to 5.2 yards, Outside right 7.0 to 5.0, Draw 4.9 to 3.6, Keeper 2.8 to 1.7.

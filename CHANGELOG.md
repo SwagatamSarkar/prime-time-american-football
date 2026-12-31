@@ -1,5 +1,5 @@
 # Changelog
-## 0.8.0 (Dec 31)
+## 0.8.0 (released Dec 31)
 - **A stadium.** A two-tier bowl with a seated crowd, both teams standing along their sidelines behind benches, sponsor boards with invented names on the front wall, a video board and lattice light towers. Stands between the camera and the field are hidden.
 - **Field:** lettering in both end zones and orange markers at their corners.
 - **Sky:** clear blue, and the distance haze is gone, on the field and on the Player screen.

@@ -101,7 +101,7 @@ npm run check      # everything, including browser checks (needs Playwright, see
 - `LICENSE`: all rights reserved
 
 ## Not yet checked
-A real GPU or phone, frame rate, touch on a real screen, Safari and Firefox. The guided drive has been tried only by automated checks and screenshots, not by a person, apart from one early try of the offense (0.4.0). The simulation's balance is compared with NFL averages quoted from memory; all of its figures are inside those ranges.
+A real phone, frame rate, touch on a real screen, High graphics, Safari and Firefox. The crowd's movement has been checked only in still pictures. The guided drive has been tried only by automated checks and screenshots, not by a person, apart from one early try of the offense (0.4.0). The simulation's balance is compared with NFL averages quoted from memory; all of its figures are inside those ranges.
 
 ## Repo and licence
 https://github.com/SwagatamSarkar/prime-time-american-football. All rights reserved (see `LICENSE`).

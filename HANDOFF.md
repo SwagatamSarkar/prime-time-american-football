@@ -5,7 +5,7 @@
 - v0.7.2 is merged into `main` and deployed (Dec 31, on Swagatam's word): the Keeper has a fake and gains about 4.5 yards.
 - v0.7.3 is merged into `main` and deployed (Dec 31, on Swagatam's word): the computer coach calls all 8 new plays (`CHANGELOG.md`).
 - v0.7.4 is merged into `main` and deployed (Dec 31, on Swagatam's word): Mesh toned down, Hitches helped (`CHANGELOG.md`).
-- v0.8.0 (visual pass: stadium, crowd, blue sky, lower close view; lighting, crowd motion, boards and towers adapted from the baseball game) was done on Swagatam's request before the play test. Merged into `main`; not deployed until Swagatam says so (live is 0.7.4 until then).
+- v0.8.0 is merged into `main` and deployed (Dec 31, on Swagatam's word): visual pass done before the play test (stadium, crowd, blue sky, lower close view; lighting, crowd motion, boards and towers adapted from the baseball game). The live site loaded Learn to play, Field and Player with no console errors (headless Chromium, Mac GPU).
 - Next session:
   1. Ask for the play test (not done yet as of Dec 31): the look of the stadium, frame rate with it, runs, controls, throw/catch/tackle animation, the close camera after the whistle. Tune from it.
   2. Possible tuning, seen in `node tools/passes.mjs` (not changed): Dig gains almost nothing against the six-man rush (0.1 yards) and is caught 31% of the time.
@@ -17,7 +17,7 @@
 - Step 3 (field, 22 players, play camera) is built.
 - Step 4 (readout) is built. **Waiting for Swagatam's readings** from a MacBook Air M2 and an iPhone 17.
 - Published Dec 31: public repo SwagatamSarkar/prime-time-american-football (`main`), live at https://swagatamsarkar.github.io/prime-time-american-football/. CI passed on GitHub; deploys stay by hand. The live site loaded Learn to play, Player and Field with no console errors (headless Chromium, Mac GPU).
-- `npm run check` passes on 0.7.4 (browser checks use Metal on a Mac).
+- `npm run check` passes on 0.8.0 (browser checks use Metal on a Mac).
 ## Phase 2 sim (Dec 30, started on Swagatam's go-ahead; nothing on screen uses it)
 - `createPlay`/`stepPlay(play, input)` take `{ move, throwTo, hold }` for the player's controls. Coordinates: yards from the ball, the ball always spotted in the middle (hash placement is not modelled).
 - Penalties, turnover returns and 22-player kicks are in (v0.3.0). Not modelled: offsetting or multiple fouls, penalties on kicks other than a block in the back on a return, fouls on tries, safety kicks as punts, hash marks.
@@ -28,7 +28,7 @@
 - Visual ideas not done: a crowd that takes sides (`CrowdMood` in the engine's `stadium/crowd`), a lower play camera to show more stadium (changes how a play reads, so after the play test).
 - Compare the readings with the targets (60 fps laptop, steady 30 fps phone). If the phone misses: fewer figure meshes on Low (engine change, ask first).
 ## Carry forward
-- Counted on software rendering, field view: Standard 486 draw calls and 2.18M triangles (464 and 1.34M at `setLod(1)`), Low 256 and 0.40M. These include shadow passes on Standard. Frame rate is unmeasured.
+- Counted on a Mac GPU, field view, v0.8.0: Standard 511 draw calls and 2.80M triangles, Low 278 and 0.50M. These include shadow passes on Standard. Frame rate is unmeasured.
 - Gear is 3 or 4 draw calls a player; the rest is the rig's own 8 to 15 meshes. Cutting those needs an engine change (ask first).
 - Gear geometry and materials are shared by `createGearShop`; dispose players before the shop.
 - A replay recorder must walk `figure.root` and `figure.body` (the cloth's bones are in both).

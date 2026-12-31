@@ -4,11 +4,11 @@
 import { FORMATIONS } from './playbook.js';
 import { OFFENSE_PLAYS, DEFENSE_PLAYS, route } from './plays.js';
 import { ballAt, gauss, intercept } from './ball.js';
-import { STEP, HALF_WIDTH, REACH, TUNE, steer, chase, carry, contest, lock, unlock, nearest, dist, runReturn, flag } from './agents.js';
+import { STEP, HALF_WIDTH, REACH, DIVE, TUNE, steer, chase, carry, contest, lock, unlock, nearest, dist, runReturn, flag } from './agents.js';
 import { end, takeOver, stepLoose, tackles } from './ending.js';
 import { kickMen, setupKick, moveKick } from './specialteams.js';
 
-export { STEP, HALF_WIDTH, TUNE };
+export { STEP, HALF_WIDTH, DIVE, TUNE };
 
 // Top speed (yards a second) by the job, before the player's own rating.
 const SPEED = { QB: 7.2, RB: 9.3, WR: 9.6, TE: 8.4, LT: 6.2, LG: 6.1, C: 6.1, RG: 6.1, RT: 6.2, DE: 7.6, DT: 6.8, LB: 8.4, NB: 9.3, CB: 9.5, S: 9.2 };
@@ -64,7 +64,8 @@ function pickBlocks(p) {
     let best = null, score = Infinity;
     for (const x of p.d) {
       if (taken.has(x) || x.blocker || x.down > 0) continue;
-      const rushes = p.D.rush.includes(x.i);
+      // a steered man who comes at the passer is a rusher too, whatever the call said
+      const rushes = p.D.rush.includes(x.i) || (x.fighting && x.z < 2);
       if (p.O.type === 'pass' && !rushes) continue;
       const s = dist(a, x) + Math.abs(a.x - x.x) * 1.2 - (rushes ? 1.5 : 0);
       if (s < score && dist(a, x) < 9) { score = s; best = x; }
@@ -105,10 +106,36 @@ function moveOffense(p, dt, input) {
   }
 }
 
-function moveDefense(p, dt) {
+/** The free defender nearest the ball, or nearest where a thrown ball will land. `skip` leaves one man out, to switch off him. */
+export function nearestDefender(p, skip) {
+  const [x, z] = p.air ? p.air.f.to : [ballPosition(p)[0], ballPosition(p)[2]];
+  const free = p.d.filter((m) => m.i !== skip && m.down <= 0 && !m.blocker);
+  return nearest(free.length ? free : p.d, { x, z })?.i ?? p.d[4].i;
+}
+
+/** The defender a person is steering. Returns false when he is left to play on his own. */
+function steerControlled(p, x, dt, input) {
+  x.fighting = !!input.move;
+  if (x.blocker) return false;
+  const c = p.carrier ?? p.holder;
+  if (input.dive && !(x.dive > 0) && c) {
+    // a lunge at the ball carrier: a longer reach for a moment, and on the ground if it misses
+    x.dive = DIVE.time;
+    const dx = c.x - x.x, dz = c.z - x.z, d = Math.hypot(dx, dz) || 1;
+    x.vx = (dx / d) * x.top * DIVE.burst; x.vz = (dz / d) * x.top * DIVE.burst;
+  }
+  if (x.dive > 0) return true;
+  if (!input.move) return false;
+  steer(x, x.x + input.move[0] * 10, x.z + input.move[1] * 10, dt);
+  return true;
+}
+
+function moveDefense(p, dt, input) {
   const qb = p.o[0], seen = p.t > p.reaction;
   for (const x of p.d) {
     if (x.down > 0) { x.vx *= 0.8; x.vz *= 0.8; continue; }
+    if (input?.control !== x.i) x.fighting = false;
+    else if (steerControlled(p, x, dt, input)) continue;
     if (x.blocker) continue;
     if (p.carrier && (seen || p.carrier !== qb) && p.t > (p.caughtAt ?? p.handedAt ?? 0) + 0.15) { chase(x, p.carrier, dt); continue; }
     // defenders break on a thrown ball only after they have seen it
@@ -225,7 +252,7 @@ export function stepPlay(p, input = null) {
   else if (p.loose) for (const a of p.men) { if (a.down <= 0) steer(a, p.loose.x, p.loose.z, dt); else { a.vx *= 0.8; a.vz *= 0.8; } }
   else {
     moveOffense(p, dt, input);
-    moveDefense(p, dt);
+    moveDefense(p, dt, input);
     for (const a of p.o) if (a.engaged) contest(p, a, a.engaged, dt);
   }
   if (p.done) return p.done;
@@ -243,6 +270,8 @@ export function stepPlay(p, input = null) {
     else if (Math.abs(c.x) > HALF_WIDTH) end(p, c, { outOfBounds: true });
     else tackles(p);
   }
+  // a dive that reached nobody ends on the grass
+  for (const x of p.d) if (x.dive > 0 && (x.dive -= dt) <= 0) x.down = DIVE.miss;
   if (!p.done && p.t > 20) end(p, p.holder ?? p.o[0]);
   return p.done;
 }

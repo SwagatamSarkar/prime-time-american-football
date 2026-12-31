@@ -19,6 +19,12 @@ export function playCamera(players, aspect, fov = 30) {
   return fitCamera(points, [0, 1, 3], { pitch: 0.42, fov, aspect, fill: 0.88, minWidth: 30 });
 }
 
+/** The defending camera: the play camera turned round, behind the defense, so that your own player is the near one. */
+export function defenseCamera(players, aspect, fov = 30) {
+  const points = players.flatMap((p) => [[p.x, 0, p.z], [p.x, 2, p.z]]);
+  return fitCamera(points, [0, 1, -1], { yaw: Math.PI, pitch: 0.42, fov, aspect, fill: 0.88, minWidth: 30 });
+}
+
 /** The high view: the whole field from over one sideline. `from` and `to` are the z of its two end lines. */
 export function highCamera({ from, to, width }, aspect, fov = 30) {
   const points = [-width / 2, width / 2].flatMap((x) => [[x, 0, from], [x, 0, to]]);

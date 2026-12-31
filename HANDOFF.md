@@ -1,10 +1,14 @@
 # Handoff (Dec 30, 2026, v0.4.0)
 ## State
-- Phase 1 step 1 (starter kit, checks, CI files) is built. CI is one thin job (tests, build) and has never run: nothing is pushed.
+- v0.5.0 is on branch `play-defense`, not pushed, merged or deployed. Live site is v0.4.0.
+- Swagatam tried the v0.4.0 tutorial (Dec 31) and found it hard; asked for on-screen keys and timing feedback. Built in 0.5.0, waiting to be tried. Which device and what was hard: not yet known.
+- Next: tune from that play test; fix the easy sack (pass protection does not handle a steered rusher well: `pickBlocks` in `src/play.js`). Frame rate readings are still owed.
+- Phase 1 step 1 (starter kit, checks, CI files) is built. CI is one thin job (tests, build).
 - Step 2 (sample player) was approved on Dec 30.
 - Step 3 (field, 22 players, play camera) is built.
 - Step 4 (readout) is built. **Waiting for Swagatam's readings** from a MacBook Air M2 and an iPhone 17.
-- Not pushed, not published.
+- Published Dec 31: public repo SwagatamSarkar/prime-time-american-football (`main`), live at https://swagatamsarkar.github.io/prime-time-american-football/. CI passed on GitHub; deploys stay by hand. The live site loaded Learn to play, Player and Field with no console errors (headless Chromium, Mac GPU).
+- `npm run check` passes on 0.5.0 (baseline rewritten; browser checks use Metal on a Mac).
 ## Phase 2 sim (Dec 30, started on Swagatam's go-ahead; nothing on screen uses it)
 - `createPlay`/`stepPlay(play, input)` take `{ move, throwTo, hold }` for the player's controls. Coordinates: yards from the ball, the ball always spotted in the middle (hash placement is not modelled).
 - Penalties, turnover returns and 22-player kicks are in (v0.3.0). Not modelled: offsetting or multiple fouls, penalties on kicks other than a block in the back on a return, fouls on tries, safety kicks as punts, hash marks.

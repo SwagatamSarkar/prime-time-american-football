@@ -37,6 +37,23 @@
   #learn .head { display: flex; gap: 8px; align-items: flex-start; }
   #learn .panel { background: rgba(8, 16, 30, 0.82); border-radius: 10px; padding: 6px 10px; max-width: 640px; margin: 0 auto; text-align: center; }
   @media (max-height: 400px) { #learn .panel { font-size: 13px; line-height: 1.25; } }
+  /* the lesson's prompts: what to press now, whether it was in time, and the numbers over your receivers */
+  #cue { position: fixed; left: 0; right: 0; top: 24%; text-align: center; font-weight: 800; font-size: clamp(18px, 5vh, 32px); text-shadow: 0 2px 6px #000, 0 0 3px #000; pointer-events: none; }
+  #cue.now { color: #ffd21f; animation: beat .5s ease-in-out infinite alternate; }
+  #feedback { position: fixed; left: 0; right: 0; top: 34%; text-align: center; font-weight: 700; font-size: clamp(15px, 4vh, 24px); color: #ffb35c; text-shadow: 0 2px 6px #000, 0 0 3px #000; pointer-events: none; }
+  #feedback.good { color: #63f08a; }
+  #keys { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(3, 42px); gap: 4px; pointer-events: none; }
+  #keys kbd { font: 700 17px/36px system-ui, sans-serif; text-align: center; border-radius: 7px; background: rgba(8, 16, 30, 0.8); border: 2px solid #3d5478; }
+  #keys [data-k="up"] { grid-column: 2; }
+  #keys [data-k="left"] { grid-column: 1; }
+  #keys kbd.hint { border-color: #ffd21f; color: #ffd21f; animation: beat .45s ease-in-out infinite alternate; }
+  #keys kbd.held { background: #d9a21b; color: #14161a; }
+  @media (pointer: coarse) { #keys { display: none; } }
+  #tags { position: fixed; }
+  .tag { position: fixed; transform: translate(-50%, -100%); min-width: 26px; padding: 1px 7px; border-radius: 7px; background: rgba(8, 16, 30, 0.85); border: 2px solid #fff; text-align: center; font-weight: 800; pointer-events: none; }
+  .tag.best { border-color: #ffd21f; background: #d9a21b; color: #14161a; animation: beat .45s ease-in-out infinite alternate; }
+  @keyframes beat { to { scale: 1.12; } }
+  #choices button.now { background: #ffd21f; border-color: #fff; color: #14161a; animation: beat .4s ease-in-out infinite alternate; }
   #readout { white-space: pre; font: 12px/1.4 ui-monospace, Menlo, monospace; background: rgba(8, 16, 30, 0.78); border-radius: 8px; padding: 6px 9px; }
   #rotate { position: fixed; inset: 0; z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #0b1626; text-align: center; padding: 24px; }
   @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
@@ -60,6 +77,8 @@
   <div id="learn" hidden>
     <div class="head"><button id="learnBack">Menu</button><div class="panel"><strong id="situation"></strong><p id="coach" aria-live="polite"></p></div></div>
     <div class="row" id="choices"></div>
+    <p id="cue" aria-live="polite"></p><p id="feedback" aria-live="polite"></p><div id="tags"></div>
+    <div id="keys" hidden><kbd data-k="up">↑</kbd><kbd data-k="left">←</kbd><kbd data-k="down">↓</kbd><kbd data-k="right">→</kbd></div>
   </div>
   <div id="sample" hidden>
     <div class="row" id="top"><button id="back">Menu</button><span class="row" id="poses"></span></div>

@@ -3,22 +3,30 @@
 import * as THREE from 'three';
 import { createField } from './view.js';
 import { createTeams } from './team.js';
-import { playCamera } from './director.js';
+import { playCamera, defenseCamera } from './director.js';
 import { NFL } from './rules/nfl.js';
 import { YARD } from './playbook.js';
-import { stepPlay, openness, ballPosition, STEP } from './play.js';
+import { stepPlay, openness, nearestDefender, ballPosition, STEP } from './play.js';
 import { poseFor } from './anim.js';
 import { createLesson, menu, begin, finish, situation, INTRO, START } from './lesson.js';
+import { targets, runCue, chaseCue, gradeThrow, gradeDive, pressed, arrows, symbols, onScreen } from './cues.js';
+import { createStop, stopMenu, beginStop, finishStop, stopSituation } from './stop.js';
 
 const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], a: [-1, 0], d: [1, 0], w: [0, 1], s: [0, -1] };
 
 export function createLearn({ dom, shop, low, lod, seed = 1 }) {
   const $ = (id) => document.getElementById(id);
   const field = createField(NFL, { ballOn: START, low });
-  const teams = createTeams(field.scene, shop, { sculpted: !low });
-  teams.setLod(lod);
   field.sun.castShadow = !low;
-  for (const t of teams.players) { const root = t.player.figure.root; root.rotation.order = 'YXZ'; t.run = Math.random() * 6; t.fall = 0; }
+  // you wear blue on both sides of the ball
+  let teams = null;
+  function dress(side) {
+    teams?.dispose();
+    teams = createTeams(field.scene, shop, { sculpted: !low, kits: side === 'offense' ? { home: 'home', away: 'away' } : { home: 'away', away: 'home' } });
+    teams.setLod(lod);
+    for (const t of teams.players) { const root = t.player.figure.root; root.rotation.order = 'YXZ'; t.run = Math.random() * 6; t.fall = 0; }
+  }
+  dress('offense');
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 600);
 
   // lines on the grass: the line the play starts from, the line to reach, and the receivers' paths
@@ -31,15 +39,76 @@ export function createLearn({ dom, shop, low, lod, seed = 1 }) {
   const ringGeo = new THREE.RingGeometry(0.75, 1.05, 32).rotateX(-Math.PI / 2);
   const rings = Array.from({ length: 5 }, () => { const m = new THREE.Mesh(ringGeo, paint(0xffffff, 0.9)); m.position.y = 0.03; m.visible = false; field.scene.add(m); return m; });
 
+  // defending: a blue ring under the man you steer, a gold one where their pass will come down
+  const ring = (color) => { const m = new THREE.Mesh(ringGeo, paint(color, 0.95)); m.position.y = 0.035; m.visible = false; field.scene.add(m); return m; };
+  const mine = ring(0x29d7ff), landing = ring(0xffd21f);
+
   // a gold disc under whoever has the ball, and a ball big enough to follow
   const mark = new THREE.Mesh(new THREE.CircleGeometry(0.7, 32).rotateX(-Math.PI / 2), paint(0xffd21f, 0.55));
   mark.position.y = 0.025; field.scene.add(mark);
   field.ball.scale.setScalar(1.8);
 
   let lesson = createLesson(seed), play = null, mode = 'intro', acc = 0, message = '';
-  let drag = null, move = null, throwTo, held = new Set();
+  let drag = null, stick = null, throwTo, held = new Set();
+  let side = 'offense', control = 4, dive = false, seenThrow, seenCatch;
+  const defending = () => side === 'defense';
+  const where = () => (defending() ? stopSituation(lesson) : situation(lesson));
   const follow = new THREE.Vector3(), base = { position: new THREE.Vector3(), target: new THREE.Vector3() }, look = new THREE.Vector3();
   const offset = () => ((play ? play.ballOn : lesson.state.ballOn) - START) * YARD;
+
+  // prompts: the keys to press, when, and how it went
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const keycaps = [...$('keys').children];
+  const tags = Array.from({ length: 5 }, () => { const t = document.createElement('span'); t.className = 'tag'; t.hidden = true; return t; });
+  $('tags').replaceChildren(...tags);
+  let wanted = [], urgent = false, feedbackFor = 0, couldDive = false, dived = false, cutting = 0, pick;
+  function cue(text, { keys = [], now = false } = {}) {
+    wanted = keys; urgent = now;
+    if ($('cue').textContent !== text) $('cue').textContent = text;
+    $('cue').classList.toggle('now', now);
+  }
+  function feedback({ good, text }) { $('feedback').textContent = text; $('feedback').classList.toggle('good', good); feedbackFor = 2.2; }
+  const push = (keys) => (touch ? `Drag ${symbols(keys)}` : `Hold ${symbols(keys)}`);
+
+  function prompts(dt) {
+    if ((feedbackFor -= dt) <= 0) $('feedback').textContent = '';
+    let shown = 0;
+    const live = mode === 'live' && play.kind === 'scrimmage';
+    if (mode === 'ready') cue(touch ? '' : 'Press Space', { now: false });
+    else if (!live) cue('');
+    else if (passing()) {
+      const found = targets(play), list = found.list;
+      // once a man is suggested he stays suggested while he is open, so the number does not change under your finger
+      const kept = list.find((t) => t.a.i === pick && t.gap >= 2), best = kept ?? found.best;
+      const now = play.t > 0.9 && (best.gap >= 2 || pressed(play));
+      pick = now ? best.a.i : undefined;
+      for (const { a, key } of list) {
+        const t = tags[shown++], at = project(a);
+        t.hidden = false; t.textContent = touch ? (key === best.key && now ? 'TAP' : key) : key;
+        t.classList.toggle('best', now && key === best.key);
+        t.style.left = `${at.x}px`; t.style.top = `${at.y - 30}px`;
+      }
+      cue(now ? (touch ? 'Throw now: tap the gold one!' : `Throw now: press ${best.key}!`) : 'Wait for someone to get open…', { now });
+    } else if (defending() && play.carrier?.side !== 'defense') {
+      const c = chaseCue(play, control);
+      $('choices').querySelector('[data-id="dive"]')?.classList.toggle('now', !!c?.dive);
+      if (!c) cue('');
+      else if (c.dive) { couldDive = true; cue(touch ? 'DIVE now!' : 'Press Space: DIVE now!', { keys: arrows(onScreen(...c.move, side)), now: true }); }
+      else if (c.blocked) cue(touch ? 'Blocked: switch players' : 'Blocked: press Q to switch');
+      else { const k = arrows(onScreen(...c.move, side)); cue(push(k), { keys: k }); }
+    } else if (play.carrier && play.carrier.side === side) {
+      const c = runCue(play), k = arrows(onScreen(...c.move, side));
+      cue(c.cut ? `Cut now: ${symbols(k)}` : push(k), { keys: k, now: c.cut });
+      // a cut counts once the way shown is pushed while the tackler is still in front
+      const pushing = pushed();
+      cutting = c.cut && pushing && arrows(pushing).join() === k.join() ? cutting + dt : 0;
+      if (cutting > 0.15 && feedbackFor <= 0) feedback({ good: true, text: 'Good cut!' });
+    } else cue(play.O.type === 'run' && !play.carrier && !defending() ? 'Get ready to steer…' : '');
+    for (; shown < tags.length; shown++) tags[shown].hidden = true;
+    const holding = pushed() ? arrows(pushed()) : [];
+    $('keys').hidden = !live || passing();
+    for (const k of keycaps) { k.classList.toggle('held', holding.includes(k.dataset.k)); k.classList.toggle('hint', wanted.includes(k.dataset.k)); }
+  }
 
   function say(title, text, buttons) {
     $('situation').textContent = title;
@@ -48,7 +117,8 @@ export function createLearn({ dom, shop, low, lod, seed = 1 }) {
       const b = document.createElement('button');
       b.textContent = label; b.dataset.id = id;
       if (i === 0) b.className = 'main';
-      b.onclick = () => act(id);
+      // during a play the buttons answer to the first touch, so that a second thumb works while the first one steers
+      if (id === 'dive' || id === 'switch') { b.onpointerdown = () => act(id); b.onclick = (e) => { if (!e.detail) act(id); }; } else b.onclick = () => act(id);
       return b;
     }));
   }
@@ -63,7 +133,7 @@ export function createLearn({ dom, shop, low, lod, seed = 1 }) {
   function drawPaths() {
     for (const m of paths.children) m.geometry.dispose();
     paths.clear();
-    if (!play || play.kind !== 'scrimmage') return;
+    if (!play || play.kind !== 'scrimmage' || defending()) return; // their plan is not shown to the defense
     const z0 = offset();
     const stroke = (from, to) => {
       const dx = (to[0] - from[0]) * YARD, dz = (to[1] - from[1]) * YARD;
@@ -93,26 +163,46 @@ export function createLearn({ dom, shop, low, lod, seed = 1 }) {
   function showMenu() {
     mode = 'menu'; play = null;
     drawPaths(); lines(); place();
-    const m = menu(lesson);
-    say(situation(lesson), message ? `${message} ${m.text}` : m.text, m.choices);
+    const m = defending() ? stopMenu(lesson) : menu(lesson);
+    const other = lesson.over ? [{ id: defending() ? 'start' : 'defend', label: defending() ? 'Play offense' : 'Play defense' }] : [];
+    say(where(), message ? `${message} ${m.text}` : m.text, [...m.choices, ...other]);
     message = '';
   }
 
-  function act(id) {
-    if (id === 'start') return showMenu();
-    if (id === 'again') { lesson = createLesson(lesson.seed + 1); return showMenu(); }
-    if (id === 'next') return showMenu();
-    if (id === 'go') { mode = 'live'; acc = 0; say(situation(lesson), hint(), []); return; }
-    play = begin(lesson, id);
-    mode = 'ready'; throwTo = undefined; move = null;
-    drawPaths(); place();
-    const kick = play.kind !== 'scrimmage';
-    const text = kick ? 'Ready to kick.' : play.O.type === 'run' ? 'The white line is where your runner is headed.' : 'White lines show where your receivers will run.';
-    say(situation(lesson), text, [{ id: 'go', label: kick ? 'Kick' : 'Snap the ball' }]);
+  function startDrive(to, n = seed) {
+    side = to; seed = n;
+    lesson = defending() ? createStop(n) : createLesson(n);
+    play = null;
+    dress(side); frame();
+    showMenu();
   }
 
-  const hint = () => (play.kind !== 'scrimmage' ? '' : play.O.type === 'run' ? 'Drag (or use the arrow keys) to steer your runner. Let go and he runs on his own.' : 'Tap a green ring to throw. Time is slowed for you.');
-  const receivers = () => (play?.kind === 'scrimmage' && play.O.type === 'pass' ? play.o.filter((a) => a.route) : []);
+  function act(id) {
+    if (id === 'start') return startDrive('offense');
+    if (id === 'defend') return startDrive('defense');
+    if (id === 'again') return startDrive(side, seed + 1);
+    if (id === 'next') return showMenu();
+    if (id === 'dive') { if (mode === 'live' && !dive) { dive = true; dived = true; feedback(gradeDive(play, control)); } return; }
+    if (id === 'switch') { if (play) control = nearestDefender(play, control); return; }
+    if (id === 'go') {
+      mode = 'live'; acc = 0;
+      const buttons = defending() && play.kind === 'scrimmage' ? [{ id: 'dive', label: 'Dive' }, { id: 'switch', label: 'Switch player' }] : [];
+      say(where(), hint(), buttons);
+      return;
+    }
+    play = defending() ? beginStop(lesson, id) : begin(lesson, id);
+    if (!play) return showMenu(); // they punted: the drive is over
+    mode = 'ready'; throwTo = undefined; stick = null; dive = false; seenThrow = seenCatch = undefined; control = 4; couldDive = dived = false; feedbackFor = cutting = 0; pick = undefined;
+    drawPaths(); place();
+    const kick = play.kind !== 'scrimmage';
+    const text = kick ? (defending() ? 'They are kicking for 3 points.' : 'Ready to kick.')
+      : defending() ? 'You steer the player in the blue ring. Tap a teammate to take him instead.'
+        : play.O.type === 'run' ? 'The white line is where your runner is headed.' : 'White lines show where your receivers will run.';
+    say(where(), text, [{ id: 'go', label: kick ? (defending() ? 'Watch' : 'Kick') : 'Snap the ball' }]);
+  }
+
+  const hint = () => (play.kind !== 'scrimmage' ? '' : defending() ? (matchMedia('(pointer: coarse)').matches ? 'Drag to chase the ball. Dive to tackle. Switch, or tap a teammate.' : 'Drag (or arrow keys) to chase the ball. Dive (Space) to tackle. Switch (Q) for another player.') : play.O.type === 'run' ? (touch ? 'Drag to steer your runner. Let go and he runs on his own.' : 'Steer your runner with the arrow keys. Let go and he runs on his own.') : touch ? 'Tap a player with a green ring to throw. Time is slowed for you.' : 'Press the number over an open player, or click him. Time is slowed for you.');
+  const receivers = () => (!defending() && play?.kind === 'scrimmage' && play.O.type === 'pass' ? play.o.filter((a) => a.route) : []);
   const passing = () => mode === 'live' && receivers().length && !play.passed && !play.carrier && !play.returning;
 
   const project = (a) => {
@@ -120,25 +210,29 @@ export function createLearn({ dom, shop, low, lod, seed = 1 }) {
     return { a, x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight };
   };
 
-  // controls
-  const down = (e) => { drag = { x: e.clientX, y: e.clientY, moved: false }; };
+  // controls. `stick` is what is pushed on the screen, [right, up]; which way that is on the field depends on the camera
+  const down = (e) => { drag ??= { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }; };
   const moved = (e) => {
-    if (!drag) return;
+    if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y, far = Math.hypot(dx, dy);
     if (far < 14) return;
     drag.moved = true;
-    move = [-dx / far, -dy / far]; // the camera looks downfield, so screen right is the offense's right
+    stick = [dx / far, -dy / far];
   };
+  const nearestOnScreen = (men, e, reach) => men.map(project).map((r) => ({ ...r, gap: Math.hypot(r.x - e.clientX, r.y - e.clientY) })).filter((r) => r.gap < reach).sort((a, b) => a.gap - b.gap)[0]?.a;
   const up = (e) => {
-    if (drag && !drag.moved && passing()) {
-      const near = receivers().map(project).map((r) => ({ ...r, gap: Math.hypot(r.x - e.clientX, r.y - e.clientY) })).sort((a, b) => a.gap - b.gap)[0];
-      if (near && near.gap < 80) throwTo = near.a.i;
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moved && e.type === 'pointerup') {
+      if (passing()) { const a = nearestOnScreen(receivers(), e, 80); if (a) throwTo = a.i; }
+      else if (defending() && play?.kind === 'scrimmage' && (mode === 'ready' || mode === 'live')) { const a = nearestOnScreen(play.d, e, 60); if (a) control = a.i; }
     }
-    drag = null; move = null;
+    drag = null; stick = null;
   };
   const keyDown = (e) => {
+    if ((e.key === ' ' || e.key === 'Enter') && defending() && mode === 'live') { e.preventDefault(); if (!e.repeat) act('dive'); return; }
     if (e.key === ' ' || e.key === 'Enter') { if (e.target.tagName !== 'BUTTON') { e.preventDefault(); $('choices').querySelector('.main')?.click(); } return; }
     if (KEYS[e.key]) { e.preventDefault(); held.add(e.key); return; }
+    if (defending() && mode === 'live' && e.key === 'q') return act('switch');
     // 1 to 5 throw to the receivers from the left of the screen to the right
     if (passing() && /^[1-5]$/.test(e.key)) { const r = receivers().map(project).sort((a, b) => a.x - b.x)[Number(e.key) - 1]; if (r) throwTo = r.a.i; }
   };
@@ -146,22 +240,40 @@ export function createLearn({ dom, shop, low, lod, seed = 1 }) {
   const events = [[dom, 'pointerdown', down], [dom, 'pointermove', moved], [dom, 'pointerup', up], [dom, 'pointercancel', up], [window, 'keydown', keyDown], [window, 'keyup', keyUp]];
   for (const [el, name, fn] of events) el.addEventListener(name, fn);
 
+  /** What is pushed now, [right, up], or null. */
+  function pushed() {
+    if (held.size) { const k = [...held].reduce((t, n) => [t[0] + KEYS[n][0], t[1] + KEYS[n][1]], [0, 0]); if (k[0] || k[1]) return k; }
+    return stick;
+  }
+
   function input() {
-    let m = move;
-    if (held.size) { const v = [...held].reduce((t, k) => [t[0] + KEYS[k][0], t[1] + KEYS[k][1]], [0, 0]); if (v[0] || v[1]) m = [-v[0], v[1]]; }
+    const v = pushed();
+    // KEYS and the stick are [right, up]; behind the offense screen right is -x, behind the defense it is +x and up is -z
+    const m = v && (defending() ? [v[0], -v[1]] : [-v[0], v[1]]);
     const out = {};
-    if (m && play.carrier && play.carrier.side === 'offense') out.move = m;
-    if (passing()) { if (throwTo !== undefined) { out.throwTo = throwTo; throwTo = undefined; } else out.hold = true; }
+    if (m && play.carrier && play.carrier.side === side) out.move = m;
+    if (defending()) {
+      if (play.carrier?.side !== 'defense') { out.control = control; if (m) out.move = m; if (dive) out.dive = true; }
+      dive = false;
+    }
+    if (passing()) { if (throwTo !== undefined) { out.throwTo = throwTo; feedback(gradeThrow(play, throwTo)); throwTo = undefined; } else out.hold = true; }
     return out;
   }
 
+  /** Defending, control jumps to the man nearest the ball when they throw it and when it is caught. */
+  function followTheBall() {
+    if (!defending() || play.kind !== 'scrimmage') return;
+    if (play.thrownAt !== seenThrow || play.caughtAt !== seenCatch) { seenThrow = play.thrownAt; seenCatch = play.caughtAt; control = nearestDefender(play); }
+  }
+
   function step(dt) {
-    acc += dt * (passing() ? 0.45 : 0.8);
-    while (acc >= STEP && !play.done) { acc -= STEP; stepPlay(play, input()); }
+    acc += dt * (urgent ? 0.3 : passing() ? 0.45 : defending() ? 0.65 : 0.8); // time slows when it is time to press
+    while (acc >= STEP && !play.done) { acc -= STEP; stepPlay(play, input()); followTheBall(); }
     if (play.done) {
       mode = 'after';
-      message = finish(lesson, play);
-      say(situation(lesson), message, [{ id: 'next', label: 'Next' }]);
+      if (couldDive && !dived) feedback({ good: false, text: 'Too late: dive when the button flashes.' });
+      message = defending() ? finishStop(lesson, play) : finish(lesson, play);
+      say(where(), message, [{ id: 'next', label: 'Next' }]);
       message = '';
       lines();
     }
@@ -179,7 +291,7 @@ export function createLearn({ dom, shop, low, lod, seed = 1 }) {
       root.rotation.y += Math.atan2(Math.sin(face - root.rotation.y), Math.cos(face - root.rotation.y)) * Math.min(1, dt * 10);
       // the man with the ball goes down when the play ends on him; a beaten tackler goes down for a moment
       const tackled = over && man === play.holder && !play.done.td && !play.done.outOfBounds && play.kind === 'scrimmage' && lesson.state.phase !== 'try';
-      t.fall += ((tackled || man.down > 0.75 ? 1 : 0) - t.fall) * Math.min(1, dt * 8);
+      t.fall += ((tackled || man.down > 0.75 || (!over && man.dive > 0) ? 1 : 0) - t.fall) * Math.min(1, dt * 8);
       root.rotation.x = t.fall * 1.35; root.position.y = t.fall * 0.15;
       t.run += speed * dt * 2.1;
       t.player.pose(poseFor({ stance: t.at.stance, live: true, speed, phase: t.run, carrying: man === play.carrier, throwing: play.air?.from === man && play.air.t < 0.3, blocking: !!(man.engaged || man.blocker) }), dt);
@@ -201,36 +313,48 @@ export function createLearn({ dom, shop, low, lod, seed = 1 }) {
       ring.material.color.set(!open ? 0xffffff : openness(play, a).gap >= 2 ? 0x37e05a : 0xffa11f);
     });
     for (let i = receivers().length; i < rings.length; i++) rings[i].visible = false;
+    const steered = defending() && play?.kind === 'scrimmage' && (mode === 'ready' || mode === 'live') && play.carrier?.side !== 'defense' ? play.d[control] : null;
+    mine.visible = !!steered;
+    if (steered) mine.position.set(steered.x * YARD, 0.035, z0 + steered.z * YARD);
+    landing.visible = defending() && mode === 'live' && !!play.air;
+    if (landing.visible) landing.position.set(play.air.f.to[0] * YARD, 0.035, z0 + play.air.f.to[1] * YARD);
     paths.visible = mode === 'ready' || (mode === 'live' && play.t < 1);
 
     // the camera rides downfield with the ball once it is past where the play started
-    const goal = live ? Math.max(0, field.ball.position.z - z0 - 3) : 0;
+    // (on an interception or fumble return the ball comes back the other way, and the camera goes with it)
+    // defending, their receivers run toward the camera: once a pass is up, it moves back to where the ball will come down
+    const spot = defending() && play?.air ? play.air.f.to : null;
+    const ahead = spot ? spot[1] * YARD : field.ball.position.z - z0;
+    const goal = !live ? 0 : play?.returning ? ahead + 3 : Math.max(0, ahead - (defending() ? 0 : 3));
     follow.z += (z0 + goal - follow.z) * Math.min(1, dt * 4);
-    follow.x += ((live ? field.ball.position.x * 0.5 : 0) - follow.x) * Math.min(1, dt * 3);
+    follow.x += ((live ? (spot ? spot[0] * YARD : field.ball.position.x) * 0.5 : 0) - follow.x) * Math.min(1, dt * 3);
     camera.position.copy(base.position).add(follow);
     camera.lookAt(look.copy(base.target).add(follow));
     field.sun.position.z = -10 + follow.z; field.sun.target.position.z = 3 + follow.z;
   }
 
-  say('Learn to play', INTRO.join(' '), [{ id: 'start', label: 'Start' }]);
+  function frame() {
+    const aspect = innerWidth / innerHeight, at = (defending() ? defenseCamera : playCamera)(teams.players.map((p) => p.at), aspect, camera.fov);
+    base.position.set(...at.position); base.target.set(...at.target);
+    camera.aspect = aspect; camera.updateProjectionMatrix();
+    field.scene.fog.near = at.distance + 40; field.scene.fog.far = at.distance + 260;
+  }
+
+  say('Learn to play', `${INTRO.join(' ')} Or play defense and stop them doing it.`, [{ id: 'start', label: 'Play offense' }, { id: 'defend', label: 'Play defense' }]);
   lines(); place();
 
   return {
     scene: field.scene, camera,
-    update(dt) { if (mode === 'live') step(dt); animate(dt); },
-    resize() {
-      const aspect = innerWidth / innerHeight, at = playCamera(teams.players.map((p) => p.at), aspect, camera.fov);
-      base.position.set(...at.position); base.target.set(...at.target);
-      camera.aspect = aspect; camera.updateProjectionMatrix();
-      field.scene.fog.near = at.distance + 40; field.scene.fog.far = at.distance + 260;
-    },
+    update(dt) { if (mode === 'live') step(dt); animate(dt); prompts(dt); },
+    resize: frame,
     /** For the browser checks. */
-    info: () => ({ mode, t: play?.t ?? 0, ballOn: lesson.state.ballOn, over: !!lesson.over, thrown: !!play?.passed, receivers: receivers().map(project).map(({ x, y }) => [x, y]) }),
+    info: () => ({ mode, side, control: play?.d && defending() ? project(play.d[control]) : null, t: play?.t ?? 0, ballOn: lesson.state.ballOn, over: !!lesson.over, thrown: !!play?.passed, receivers: receivers().map(project).map(({ x, y }) => [x, y]) }),
     dispose() {
       for (const [el, name, fn] of events) el.removeEventListener(name, fn);
       for (const m of paths.children) m.geometry.dispose();
-      for (const m of [scrimmage, target, mark, ...rings]) field.scene.remove(m);
+      for (const m of [scrimmage, target, mark, mine, landing, ...rings]) field.scene.remove(m);
       scrimmage.geometry.dispose(); target.geometry.dispose(); ringGeo.dispose(); mark.geometry.dispose();
+      cue(''); $('feedback').textContent = ''; $('tags').replaceChildren(); $('keys').hidden = true;
       teams.dispose(); field.dispose();
     },
   };

@@ -4,13 +4,13 @@ import { POSES } from './poses.js';
 import { KITS, roster } from './roster.js';
 import { lineUp } from './playbook.js';
 
-export function createTeams(scene, shop, { seed = 1, sculpted = true } = {}) {
+export function createTeams(scene, shop, { seed = 1, sculpted = true, kits = { home: 'home', away: 'away' } } = {}) {
   const players = [['offense', 'home'], ['defense', 'away']].flatMap(([unit, side]) => {
     const men = roster(seed, side, unit);
     return lineUp(unit).map((at, i) => {
       const man = men[i];
       const spec = { ...man, visor: at.pos === 'WR' || at.pos === 'CB', stubble: man.build === 'line' ? 1 : 0 };
-      const player = createPlayer(scene, { kit: KITS[side], spec, shop, sculpted, localLook: true });
+      const player = createPlayer(scene, { kit: KITS[kits[side]], spec, shop, sculpted, localLook: true });
       player.figure.root.position.set(at.x, 0, at.z);
       player.figure.root.rotation.y = at.turn;
       const base = POSES[at.stance];

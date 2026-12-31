@@ -1,5 +1,5 @@
 // How a play finishes, and how the ball changes hands during one. Pure.
-import { dist, flag, lock, unlock, TUNE, REACH, HALF_WIDTH } from './agents.js';
+import { dist, flag, lock, unlock, TUNE, REACH, DIVE, HALF_WIDTH } from './agents.js';
 
 const tenth = (v) => Math.round(v * 10) / 10;
 
@@ -85,7 +85,7 @@ export function tackles(p) {
   const c = p.holder;
   if (!c || c !== p.carrier && c !== p.o[0]) return;
   for (const x of p.men) {
-    if (x.side === c.side || x.down > 0 || x.blocker || x.engaged || dist(x, c) > REACH) continue;
+    if (x.side === c.side || x.down > 0 || x.blocker || x.engaged || dist(x, c) > (x.dive > 0 ? DIVE.reach : REACH)) continue;
     const speed = Math.hypot(c.vx, c.vz), headOn = speed > 0.5 ? Math.max(0, -((c.vx * (c.x - x.x) + c.vz * (c.z - x.z)) / (speed * (dist(x, c) || 1)))) : 1;
     const passer = p.kind === 'scrimmage' && c === p.o[0] && !p.passed && c.z < 0;
     let odds = TUNE.tackle + (x.r.skill - c.r.power) * 0.35 + headOn * 0.1 - Math.max(0, speed - 6) * 0.025 + (passer ? 0.1 : 0);
@@ -101,7 +101,7 @@ export function tackles(p) {
       }
       return end(p, c);
     }
-    x.down = 1.1; c.vx *= 0.7; c.vz *= 0.7; // broken tackle
+    x.down = 1.1; x.dive = 0; c.vx *= 0.7; c.vz *= 0.7; // broken tackle
   }
   return null;
 }

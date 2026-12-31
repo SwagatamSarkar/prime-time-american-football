@@ -4,6 +4,9 @@ export const STEP = 1 / 30;
 export const HALF_WIDTH = 80 / 3;
 export const REACH = 1.15; // yards within which a tackle or a block can happen
 
+/** A person's diving tackle: how long it lasts (seconds), its reach (yards), the burst of speed, and the time down after a miss. */
+export const DIVE = { time: 0.35, reach: 1.9, burst: 1.3, miss: 1 };
+
 /** The dials the balance tool is tuned with (`node tools/balance.mjs`). */
 export const TUNE = {
   passShed: 0.5, runShed: 0.36, // how often a rusher or run defender gets free, per second
@@ -47,7 +50,7 @@ export function contest(p, a, x, dt) {
   const edge = x.r.power - a.r.power + (x.r.skill - a.r.skill) * 0.5;
   const protecting = p.kind === 'scrimmage' && p.O.type === 'pass' && !p.returning;
   const base = p.returning ? TUNE.returnShed : protecting || p.kind !== 'scrimmage' && !p.kick ? TUNE.passShed : TUNE.runShed;
-  const shed = base * (a.side === 'offense' ? p.shedScale ?? 1 : 1) * Math.max(0.2, 1 + edge * 1.6);
+  const shed = base * (a.side === 'offense' ? p.shedScale ?? 1 : 1) * (x.fighting ? 1.6 : 1) * Math.max(0.2, 1 + edge * 1.6);
   if (p.rnd() < shed * dt) {
     // a beaten blocker sometimes grabs hold
     if (p.kind === 'scrimmage' && !p.returning && a.side === 'offense' && p.rnd() < TUNE.holding) { flag(p, 'holding', 'off', a.z); return; }
@@ -59,9 +62,10 @@ export function contest(p, a, x, dt) {
   a.vx = x.vx = (dx / len) * push; a.vz = x.vz = (dz / len) * push;
 }
 
-/** The ball carrier: toward the other goal, bending away from opponents ahead and from the sideline. Input overrides. */
+/** The ball carrier: toward the other goal, bending away from opponents ahead and from the sideline. Input overrides,
+ * unless it is meant for a defender (`control`). */
 export function carry(p, a, dt, input) {
-  if (input?.move) { steer(a, a.x + input.move[0] * 10, a.z + input.move[1] * 10, dt); return; }
+  if (input?.move && input.control === undefined) { steer(a, a.x + input.move[0] * 10, a.z + input.move[1] * 10, dt); return; }
   const dir = dirOf(a), inHole = p.kind === 'scrimmage' && !p.returning && p.O.type === 'run' && a.z < 1.5;
   let dx = inHole ? (p.O.gap - a.x) * 0.45 : 0, dz = 1;
   for (const x of p.men) {

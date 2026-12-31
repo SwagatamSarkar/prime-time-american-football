@@ -1,4 +1,12 @@
 # Changelog
+## 0.5.0 (not released)
+- "Learn to play" now has **defense**: pick a coverage, steer one defender, dive to tackle, switch players (Q, the button, or tap a teammate).
+- Prompts while you play: the arrow keys to hold, when to cut, numbers over receivers with "Throw now", a flashing Dive, and a line saying whether you were early, late or on time. Time slows when it is time to press.
+- While defending, the camera sits behind your defense and you still wear blue.
+- Fingerprint baseline rewritten: `game/2` had differed since before 0.4.0 was published (cause not identified). This version's sim changes apply only when a defender is steered and moved no fingerprint.
+- Browser checks use the Mac's GPU by default: software GL there failed intermittently.
+- Known: rushing the passer with your own man sacks him far too often (about 40% of passes in a scripted test).
+- Not verified: a real phone or touch screen; nobody has played defense or seen the prompts in play; the "Too late" and "Good cut" messages on screen; interception and fumble returns while defending; CI for this version (not pushed).
 ## 0.4.0 (not released)
 - Opening: the Prime Time Games ball-montage ident with a fifth ball (American football), then a new logo for this game.
 - Menu with home cards over the field.

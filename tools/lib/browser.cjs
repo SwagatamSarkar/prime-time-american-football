@@ -1,6 +1,7 @@
 // Shared by the browser checks. Playwright is not a dependency of the game: set PLAYWRIGHT to its folder, or install it with
 // `npm install --no-save --no-package-lock playwright@1.63.0`. The checks start their own preview server for the built game,
-// so run `npm run build` first. Software GL is the default, as on CI; GL=metal uses a Mac's GPU.
+// so run `npm run build` first. A Mac uses its GPU, because software GL there drops the context now and then; elsewhere
+// software GL is the default. GL=swiftshader or GL=metal overrides.
 const { spawn } = require('child_process'), path = require('path'), fs = require('fs'), http = require('http');
 const ROOT = path.join(__dirname, '..', '..');
 let chromium;
@@ -20,7 +21,7 @@ async function open(name) {
   let ok = false;
   for (let i = 0; i < 60 && !ok; i++) { ok = await up(); if (!ok) await new Promise((r) => setTimeout(r, 500)); }
   if (!ok || server.exitCode !== null) { server.kill(); throw new Error(`no preview server on ${PORT}: run "npm run build" first, and check the port is free`); }
-  const args = process.env.GL === 'metal' ? ['--use-angle=metal'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+  const args = (process.env.GL || (process.platform === 'darwin' ? 'metal' : 'swiftshader')) === 'metal' ? ['--use-angle=metal'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
   const browser = await chromium.launch({ args });
   return { base, browser, close: async () => { await browser.close(); server.kill(); } };
 }

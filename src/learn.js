@@ -16,9 +16,9 @@ import { createStop, stopMenu, beginStop, finishStop, stopSituation } from './st
 
 const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], a: [-1, 0], d: [1, 0], w: [0, 1], s: [0, -1] };
 
-export function createLearn({ dom, shop, low, lod, seed = 1 }) {
+export function createLearn({ dom, shop, low, high, lod, seed = 1 }) {
   const $ = (id) => document.getElementById(id);
-  const field = createField(NFL, { ballOn: START, low });
+  const field = createField(NFL, { ballOn: START, low, high });
   field.sun.castShadow = !low;
   // you wear blue on both sides of the ball
   let teams = null;
@@ -293,6 +293,7 @@ export function createLearn({ dom, shop, low, lod, seed = 1 }) {
     while (acc >= STEP && !play.done) { acc -= STEP; stepPlay(play, input()); followTheBall(); }
     if (play.done) {
       mode = 'after';
+      if (!play.done.incomplete) field.cheer();
       if (couldDive && !dived) feedback({ good: false, text: 'Too late: dive when the button flashes.' });
       message = defending() ? finishStop(lesson, play) : finish(lesson, play);
       say(where(), message, [{ id: 'next', label: 'Next' }]);

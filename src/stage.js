@@ -11,16 +11,15 @@ export function canvasTexture(w, h, draw) {
 
 export const skyTexture = () => canvasTexture(4, 512, (x, w, h) => {
   const g = x.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, '#0d1c38'); g.addColorStop(0.5, '#42638f'); g.addColorStop(0.62, '#b9c9dc'); g.addColorStop(1, '#1f3a22');
+  g.addColorStop(0, '#2f78d8'); g.addColorStop(0.55, '#9fd0ff'); g.addColorStop(0.62, '#cfe8ff'); g.addColorStop(1, '#cfe8ff');
   x.fillStyle = g; x.fillRect(0, 0, w, h);
 });
 
 export function createStage(renderer) {
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMapping = THREE.NeutralToneMapping; // keeps the kit and grass colours true, as in the baseball game
+  renderer.toneMappingExposure = 1.22;
   const scene = new THREE.Scene();
   scene.background = skyTexture();
-  scene.fog = new THREE.Fog(0x8aa0bb, 12, 38);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
   const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 

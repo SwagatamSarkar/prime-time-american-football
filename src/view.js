@@ -1,6 +1,6 @@
 // The field and its lights. View only. World metres: the ball is at the origin, +z downfield, +x the offense's left.
 import * as THREE from 'three';
-import { canvasTexture } from './stage.js';
+import { canvasTexture, skyTexture } from './stage.js';
 import { createStadium } from './stadium.js';
 import { YARD } from './playbook.js';
 
@@ -53,14 +53,9 @@ function goalPosts(g, z, away, mat) {
  * The field scene. `rules` is a rule set (rules/nfl.js), `ballOn` the ball's yard line from the offense's own goal line.
  * Returns { scene, sun, bounds, dispose }.
  */
-export function createField(rules, { ballOn = 30, low = false } = {}) {
+export function createField(rules, { ballOn = 30, low = false, high = false } = {}) {
   const f = rules.field, scene = new THREE.Scene();
-  // a clear blue sky and no haze
-  scene.background = canvasTexture(4, 512, (x, w, h) => {
-    const g = x.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#2f78d8'); g.addColorStop(0.6, '#9fd0ff'); g.addColorStop(1, '#cfe8ff');
-    x.fillStyle = g; x.fillRect(0, 0, w, h);
-  });
+  scene.background = skyTexture(); // clear, with no haze
   const from = -(ballOn + f.endZone) * YARD, to = (f.length + f.endZone - ballOn) * YARD, mid = (from + to) / 2, width = f.width * YARD;
 
   // grass to well past the field, mown in five-yard bands that line up with the yard lines
@@ -86,21 +81,21 @@ export function createField(rules, { ballOn = 30, low = false } = {}) {
   ball.position.y = 0.09; ball.castShadow = true;
   scene.add(floor, painted, goalPosts(f.goal, from, -1, yellow), goalPosts(f.goal, to, 1, yellow), ball);
 
-  scene.add(new THREE.HemisphereLight(0xcfe2ff, 0x2f4a22, 1.25));
-  const sun = new THREE.DirectionalLight(0xffeccb, 2.5);
+  scene.add(new THREE.HemisphereLight(0xdcebff, 0x8a9462, 1.55));
+  const sun = new THREE.DirectionalLight(0xfff0d4, 2.6);
   sun.position.set(14, 22, -10); sun.target.position.set(0, 0, 3);
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 2;
   Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 18, bottom: -18, near: 1, far: 60 });
-  const rim = new THREE.DirectionalLight(0x9fc2ff, 1.2);
+  const rim = new THREE.DirectionalLight(0x9fc2ff, 0.8);
   rim.position.set(-8, 6, 10);
   scene.add(sun, sun.target, rim);
-  const stadium = createStadium({ from, to, width }, { low });
+  const stadium = createStadium({ from, to, width }, { low, high });
   scene.add(stadium.group);
   scene.onBeforeRender = (renderer, _scene, camera) => stadium.shown(camera);
 
   return {
-    scene, sun, ball, bounds: { from, to, width },
+    scene, sun, ball, bounds: { from, to, width }, cheer: stadium.cheer,
     dispose() {
       scene.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); } });
       scene.background.dispose();

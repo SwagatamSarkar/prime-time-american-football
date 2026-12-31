@@ -37,7 +37,7 @@ This is an early build: there is no full game yet.
 - **Menu:** Learn to play, Player, Field, graphics level. Quick game is marked as coming soon.
 - **Learn to play:** a guided drive from 30 yards out. Steer the runner, tap a receiver to throw, pick from your coach's suggestions or the whole playbook, kick. Or defend: pick a defense, chase, dive, switch players.
 - **Playbook:** 16 offensive plays and six defenses, each with a small diagram.
-- **Stadium:** a two-tier bowl with a crowd, both teams on their sidelines, banners, pylons and a clear blue sky.
+- **Stadium:** a two-tier bowl with a crowd that cheers completed plays, both teams on their sidelines, sponsor boards with invented names, pylons and light towers.
 - **Animation:** throws, catches, tackles and dives, with a closer, lower view after the whistle.
 - **Prompts:** keys to hold, when to cut, throw or dive, and early, late or on-time feedback.
 - **Helps for beginners:** slower defenders, blocks that hold longer, slowed time while you pass or when it is time to press, lines showing where players will run, and no penalties until you have run and passed once.

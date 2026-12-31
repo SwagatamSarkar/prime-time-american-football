@@ -11,7 +11,11 @@ const TIERS = [ // offset out from the front wall, height of the first row, rows
   { off: 14.4, y: 11.4, rows: 12, depth: 0.85, rise: 0.62 },
 ];
 const SHIRTS = [0x1d3f9a, 0x1d3f9a, 0x1d3f9a, 0x2a56c0, 0xf0f2f5, 0xf0f2f5, 0xe7b82c, 0xa51f2d, 0x2b2f38, 0x7a8292];
-const SKINS = [0xf0c8a0, 0xd9a066, 0xa86f45, 0x70452a, 0xe8b88c];
+// invented sponsors, the same companies as the baseball game's boards
+const SPONSORS = [
+  ['PRIME TIME FOOTBALL', '#14244a', '#fff'], ['ZIPPLE SODA', '#d8262f', '#fff'], ['QUORVA MOBILE', '#1347c9', '#fff'], ['BRAMBLE & OAK BANK', '#0f6b45', '#f6e7a8'],
+  ['VELLUMA AIR', '#f4f6fa', '#14306e'], ['TINKERBIN TOOLS', '#f2b51d', '#1c1c20'], ['PIPWHISTLE COFFEE', '#4a2a1c', '#ffd9a0'], ['LARKSPUR DAIRY', '#7a3fc0', '#fff'],
+];
 
 /**
  * The front wall as runs of points with outward normals: the +x side, the far end, the -x side, the near end, then the four
@@ -64,38 +68,89 @@ function structure() {
   return list;
 }
 
-/** Banners along the foot of the four straight walls, facing the field. One draw call a wall. */
-function banners(run, map) {
-  const [a, b] = run.pts, len = Math.hypot(b.x - a.x, b.z - a.z), n = Math.floor(len / 15);
-  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(11, 0.95), new THREE.MeshBasicMaterial({ map }), n), m = new THREE.Object3D();
-  for (let i = 0; i < n; i++) {
-    const f = (i + 0.5) / n;
-    m.position.set(a.x + (b.x - a.x) * f - a.nx * 0.08, 0.72, a.z + (b.z - a.z) * f - a.nz * 0.08);
-    m.rotation.y = Math.atan2(-a.nx, -a.nz); m.updateMatrix(); mesh.setMatrixAt(i, m.matrix);
-  }
-  mesh.computeBoundingSphere();
-  return mesh;
+function sponsorAtlas() {
+  const h = 96;
+  return canvasTexture(1024, h * SPONSORS.length, (x, w) => SPONSORS.forEach(([name, bg, fg], i) => {
+    const y = i * h;
+    x.fillStyle = bg; x.fillRect(0, y, w, h); x.fillStyle = fg; x.fillRect(20, y + 9, w - 40, 4); x.fillRect(20, y + h - 13, w - 40, 4);
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'italic 900 54px system-ui, sans-serif'; x.fillText(name, w / 2, y + h / 2 + 2, w - 80);
+  }));
 }
 
-/** Everyone sitting in one run of the bowl: shoulders and heads, two draw calls. */
-function crowd(pts, rnd, { gap, fill, low }, mat) {
+/** Boards along the foot of the four straight walls, facing the field. One draw call a wall. */
+function boards(run, map, first) {
+  const [a, b] = run.pts, len = Math.hypot(b.x - a.x, b.z - a.z), n = Math.floor(len / 9), rows = SPONSORS.length;
+  const pos = [], uv = [], idx = [], ux = (b.x - a.x) / len, uz = (b.z - a.z) / len;
+  // left to right as seen from the field
+  const flip = ux * -a.nz + uz * a.nx < 0 ? -1 : 1;
+  for (let i = 0; i < n; i++) {
+    const mid = (len * (i + 0.5)) / n, row = (first + i) % rows, v1 = 1 - row / rows, v0 = 1 - (row + 1) / rows, half = (len / n) * 0.47;
+    for (const [s, y, u, v] of [[-1, 0.2, 0, v0], [1, 0.2, 1, v0], [1, 1.3, 1, v1], [-1, 1.3, 0, v1]]) {
+      const d = mid + s * flip * half;
+      pos.push(a.x + ux * d - a.nx * 0.08, y, a.z + uz * d - a.nz * 0.08); uv.push(u, v);
+    }
+    const k = i * 4; idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+  return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, color: 0xe6e6e6 }));
+}
+
+/** One spectator: shoulders and a head, with arms on High, and a single box on Low. `aSkin` marks what is skin. */
+function spectator(tier) {
+  const part = (g, skin) => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); n.setAttribute('aSkin', new THREE.BufferAttribute(new Float32Array(n.attributes.position.count).fill(skin), 1)); return n; };
+  const box = (w, h, d, x, y) => new THREE.BoxGeometry(w, h, d).translate(x, y, 0);
+  if (tier === 'low') return part(box(0.46, 0.8, 0.34, 0, 0.4), 0);
+  const parts = [part(new THREE.CylinderGeometry(0.15, 0.27, 0.62, 7).scale(1, 1, 0.65).translate(0, 0.42, 0), 0), part(new THREE.IcosahedronGeometry(0.155, 0).translate(0, 0.86, 0), 1)];
+  if (tier === 'high') for (const x of [-0.27, 0.27]) parts.push(part(box(0.1, 0.46, 0.12, x, 0.42), 0));
+  return mergeGeometries(parts);
+}
+
+/** The crowd sways, and jumps when `uMood` is up. The same idea as the baseball game's crowd. */
+function crowdMaterial(uni) {
+  const mat = new THREE.MeshLambertMaterial();
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, uni);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSkin; attribute float aPhase; uniform float uTime; uniform float uMood;')
+      .replace('#include <color_vertex>', `#include <color_vertex>
+        if (aSkin > 0.5) vColor.rgb = mix(vec3(0.72, 0.45, 0.28), vec3(0.16, 0.08, 0.045), fract(aPhase * 7.31));`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        float keen = step(0.25, fract(aPhase * 3.77));
+        transformed.x += sin(uTime * 1.3 + aPhase) * 0.03 * step(0.4, position.y);
+        transformed.y += uMood * keen * abs(sin(uTime * 7.0 + aPhase)) * 0.34;`);
+  };
+  mat.customProgramCacheKey = () => 'football-crowd';
+  return mat;
+}
+
+/** Everyone sitting in one run of the bowl, one draw call. The seats further back under the upper deck are in its shade. */
+function crowd(pts, rnd, { gap, fill, tier }, mat) {
   const seats = [];
-  for (const t of TIERS) {
+  for (const [n, t] of TIERS.entries()) {
     for (let r = 0; r < t.rows; r++) {
-      const o = t.off + (r + 0.6) * t.depth, y = t.y + r * t.rise;
+      const o = t.off + (r + 0.6) * t.depth, y = t.y + r * t.rise, shade = n === 0 ? 1 - 0.3 * Math.max(0, (r - 7) / 6) : 1;
       let carry = rnd() * gap, run = 0;
       for (let i = 1; i < pts.length; i++) {
         const a = pts[i - 1], b = pts[i];
         const ax = a.x + a.nx * o, az = a.z + a.nz * o, dx = b.x + b.nx * o - ax, dz = b.z + b.nz * o - az, len = Math.hypot(dx, dz);
         for (; carry < len; carry += gap) {
           const f = carry / len;
-          if ((run + carry) % 11 > 1.1 && rnd() < fill) seats.push([ax + dx * f + (rnd() - 0.5) * 0.12, y, az + dz * f + (rnd() - 0.5) * 0.12, Math.atan2(-(a.nx + b.nx), -(a.nz + b.nz)), rnd() < 0.12 ? 0.3 : 0]);
+          if ((run + carry) % 11 > 1.1 && rnd() < fill) seats.push([ax + dx * f + (rnd() - 0.5) * 0.12, y, az + dz * f + (rnd() - 0.5) * 0.12, Math.atan2(-(a.nx + b.nx), -(a.nz + b.nz)), shade]);
         }
         carry -= len; run += len;
       }
     }
   }
-  return people(seats, rnd, SHIRTS, mat, 1, low);
+  const geo = spectator(tier), mesh = new THREE.InstancedMesh(geo, mat, seats.length), phase = new Float32Array(seats.length);
+  const m = new THREE.Object3D(), c = new THREE.Color();
+  seats.forEach(([x, y, z, ry, shade], i) => {
+    m.position.set(x, y, z); m.rotation.y = ry; m.scale.setScalar(0.9 + rnd() * 0.2); m.updateMatrix(); mesh.setMatrixAt(i, m.matrix);
+    mesh.setColorAt(i, c.set(SHIRTS[Math.floor(rnd() * SHIRTS.length)]).multiplyScalar((0.8 + rnd() * 0.3) * shade));
+    phase[i] = rnd() * Math.PI * 2;
+  });
+  geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 1));
+  mesh.computeBoundingSphere();
+  return mesh;
 }
 
 /** A sideline player's legs and round helmet, to go with `people`'s shoulders. */
@@ -111,20 +166,13 @@ function standing(seats, legColor, helmetColor, size) {
   });
 }
 
-/** Instanced people from [x, y, z, facing, lift] each. */
-function people(seats, rnd, shirts, mat, size = 1, low = false) {
-  // round shoulders and heads; plain boxes on Low
-  const torso = (low ? new THREE.BoxGeometry(0.46, 0.62, 0.28) : new THREE.CylinderGeometry(0.15, 0.27, 0.62, 7).scale(1, 1, 0.65)).translate(0, 0.42, 0).scale(size, size, size);
-  const top = (low ? new THREE.BoxGeometry(0.25, 0.26, 0.25) : new THREE.IcosahedronGeometry(0.155, 0)).translate(0, 0.86, 0).scale(size, size, size);
-  const bodies = new THREE.InstancedMesh(torso, mat, seats.length), heads = new THREE.InstancedMesh(top, mat, seats.length);
-  const m = new THREE.Object3D(), c = new THREE.Color(), pick = (a) => a[Math.floor(rnd() * a.length)];
-  seats.forEach(([x, y, z, ry, lift], i) => {
-    m.position.set(x, y + lift, z); m.rotation.y = ry; m.scale.setScalar(0.9 + rnd() * 0.2); m.updateMatrix();
-    bodies.setMatrixAt(i, m.matrix); heads.setMatrixAt(i, m.matrix);
-    bodies.setColorAt(i, c.set(pick(shirts)).multiplyScalar(0.8 + rnd() * 0.3)); heads.setColorAt(i, c.set(pick(SKINS)));
-  });
-  bodies.computeBoundingSphere(); heads.computeBoundingSphere();
-  return [bodies, heads];
+/** Instanced shoulders for the standing players, from [x, y, z, facing] each. */
+function shoulders(seats, shirt, size) {
+  const torso = new THREE.CylinderGeometry(0.15, 0.27, 0.62, 7).scale(1, 1, 0.65).translate(0, 0.42, 0).scale(size, size, size);
+  const mesh = new THREE.InstancedMesh(torso, new THREE.MeshLambertMaterial({ color: shirt }), seats.length), m = new THREE.Object3D();
+  seats.forEach(([x, y, z, ry], i) => { m.position.set(x, y, z); m.rotation.y = ry; m.updateMatrix(); mesh.setMatrixAt(i, m.matrix); });
+  mesh.computeBoundingSphere();
+  return mesh;
 }
 
 function videoBoard(z) {
@@ -143,17 +191,17 @@ function videoBoard(z) {
   return g;
 }
 
+/** A lattice tower with a bank of lamps, unlit by day. After the baseball game's. */
 function tower(x, z) {
-  const g = new THREE.Group(), steel = new THREE.MeshLambertMaterial({ color: 0x9aa4b5 });
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.6, 40, 8), steel); pole.position.y = 20;
-  const panel = new THREE.Mesh(new THREE.BoxGeometry(9, 4.5, 0.6), steel); panel.position.y = 41;
-  const lamps = canvasTexture(256, 128, (c, w, h) => {
-    c.fillStyle = '#2a3145'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff8dc';
-    for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { c.beginPath(); c.arc(16 + i * 32, 16 + j * 32, 11, 0, 7); c.fill(); }
-  });
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 4.1), new THREE.MeshBasicMaterial({ map: lamps }));
-  face.position.set(0, 41, 0.32);
-  g.add(pole, panel, face);
+  const g = new THREE.Group(), h = 38, parts = [];
+  const bar = (w, ht, d, px, py) => parts.push(new THREE.BoxGeometry(w, ht, d).translate(px, py, 0));
+  for (const s of [-1, 1]) bar(0.5, h, 0.5, s * 1.6, h / 2);
+  for (let y = 4; y < h; y += 5) bar(3.4, 0.25, 0.25, 0, y);
+  const steel = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshLambertMaterial({ color: 0x59636e }));
+  const bank = new THREE.Mesh(new THREE.BoxGeometry(10.4, 5.4, 0.5).translate(0, h + 2.4, 0), new THREE.MeshLambertMaterial({ color: 0x2c323a }));
+  const bulbs = [];
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) bulbs.push(new THREE.BoxGeometry(1.4, 1.2, 0.3).translate((i - 2) * 1.95, h + 0.8 + j * 1.6, 0.35));
+  g.add(steel, bank, new THREE.Mesh(mergeGeometries(bulbs), new THREE.MeshLambertMaterial({ color: 0xd4dae2, emissive: 0x40444c })));
   g.position.set(x, 0, z); g.rotation.y = Math.atan2(-x, -z + 18);
   return g;
 }
@@ -162,21 +210,18 @@ function tower(x, z) {
  * The stadium for a field whose sidelines are at ±width/2 and whose end lines are at z = from and to.
  * `shown(camera)` hides whatever stands between the camera and the field.
  */
-export function createStadium({ from, to, width }, { low = false } = {}) {
+export function createStadium({ from, to, width }, { low = false, high = false } = {}) {
   const group = new THREE.Group(), rnd = forkRng(1, 'stadium');
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  const folk = new THREE.MeshLambertMaterial();
+  const uni = { uTime: { value: 0 }, uMood: { value: 0 } }, folk = crowdMaterial(uni);
+  let cheered = -1e9;
   const half = width / 2, w = half + APRON, z0 = from - APRON, z1 = to + APRON;
-  const detail = low ? { gap: 1.2, fill: 0.95, low } : { gap: 0.62, fill: 0.93, low };
-  const banner = canvasTexture(1024, 88, (x, cw, ch) => {
-    x.fillStyle = '#e7b82c'; x.fillRect(0, 0, cw, ch); x.fillStyle = '#14244a'; x.fillRect(6, 6, cw - 12, ch - 12);
-    x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'italic 900 54px system-ui, sans-serif';
-    x.fillText('PRIME TIME  FOOTBALL', cw / 2, ch / 2 + 2, cw - 60);
-  });
+  const detail = low ? { gap: 1.2, fill: 0.95, tier: 'low' } : { gap: 0.62, fill: 0.93, tier: high ? 'high' : 'standard' };
+  const atlas = sponsorAtlas();
   const sides = bowl(w, z0, z1).map((s, i) => {
     const g = new THREE.Group();
-    g.add(strips(s.pts, structure(), mat), ...crowd(s.pts, rnd, detail, folk));
-    if (i < 4) g.add(banners(s, banner));
+    g.add(strips(s.pts, structure(), mat), crowd(s.pts, rnd, detail, folk));
+    if (i < 4) g.add(boards(s, atlas, i * 2));
     group.add(g);
     return { g, walls: s.walls };
   });
@@ -189,7 +234,7 @@ export function createStadium({ from, to, width }, { low = false } = {}) {
     for (let z = from + 34; z < to - 34; z += 1.15) men.push([s * (half + 4 + rnd() * 2.2), 0, z + rnd() * 0.5, -s * (Math.PI / 2) + (rnd() - 0.5)]);
     const bench = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.5, to - from - 70), new THREE.MeshLambertMaterial({ color: 0xc7ccd6 }));
     bench.position.set(s * (half + 7), 0.25, (from + to) / 2);
-    sides[s > 0 ? 0 : 2].g.add(bench, ...people(men.map(([x, , z, ry]) => [x, 0.65, z, ry, 0]), rnd, [shirt], folk, 1.3).slice(0, 1), ...standing(men.map(([x, , z, ry]) => [x, 0.93, z, ry]), s > 0 ? 0xd9dde6 : 0x7c1822, helmet, 1.3));
+    sides[s > 0 ? 0 : 2].g.add(bench, shoulders(men.map(([x, , z, ry]) => [x, 0.65, z, ry]), shirt, 1.3), ...standing(men.map(([x, , z, ry]) => [x, 0.93, z, ry]), s > 0 ? 0xd9dde6 : 0x7c1822, helmet, 1.3));
   }
   // the orange markers at the corners of the end zones
   const orange = new THREE.MeshLambertMaterial({ color: 0xff6a13 });
@@ -199,7 +244,12 @@ export function createStadium({ from, to, width }, { low = false } = {}) {
 
   return {
     group,
+    /** The crowd jumps up for a few seconds. */
+    cheer() { cheered = performance.now(); },
+    /** Once a frame: the crowd moves, and whatever stands between the camera and the field is hidden. */
     shown(camera) {
+      const now = performance.now();
+      uni.uTime.value = now / 1000; uni.uMood.value = Math.max(0, Math.min(1, (3500 - (now - cheered)) / 1200));
       const { x, z } = camera.position, behind = [x > w - 2, z > z1 - 2, x < -w + 2, z < z0 + 2]; // the camera is past that wall
       for (const s of sides) s.g.visible = !s.walls.some((i) => behind[i]);
     },

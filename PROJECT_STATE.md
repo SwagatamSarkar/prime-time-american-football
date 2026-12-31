@@ -37,7 +37,7 @@ v0.8.0, engine v0.25.0. See `HANDOFF.md` for next steps.
 - The guided drive has no clock, no opposing drive and no punts.
 - Kicks reuse the scrimmage players' numbers and builds.
 - Balance: every figure is inside targets quoted from memory.
-- The crowd does not move or react. The play camera shows only a strip of the stands.
+- The crowd only sways and jumps; it does not yet take sides. The play camera shows only a strip of the stands.
 
 ## Never verified
 A real GPU, a real phone, frame rate, touch on a real screen, Safari, Firefox. No person has played the guided drive yet. The intro sound has not been listened to.

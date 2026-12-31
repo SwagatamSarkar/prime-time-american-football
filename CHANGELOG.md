@@ -1,5 +1,5 @@
 # Changelog
-## 0.7.2 (not released)
+## 0.7.2 (merged Dec 31, not yet deployed)
 - **Keeper reworked.** Your runner now fakes it and heads left while the quarterback, who starts 2 yards closer to the line, keeps the ball and goes right. The linebackers and safeties follow the runner for a moment unless they were sent to rush. It averaged 1.7 yards with 1% of runs going 10 or more; now 4.5 yards and 18%, losing ground on 27%. A six-man or surprise rush holds it to about 2.3.
 - The diagram shows the runner's fake path.
 - Computer games are unchanged: the coach does not call the Keeper.

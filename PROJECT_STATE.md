@@ -1,5 +1,5 @@
 # Project state
-v0.7.2, engine v0.25.0. See `HANDOFF.md` for next steps.
+v0.7.3, engine v0.25.0. See `HANDOFF.md` for next steps.
 
 ## Roadmap (phases from `docs/Plan.md`)
 | Phase | Status | Left |

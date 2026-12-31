@@ -34,18 +34,27 @@ export function offenseCall(s, rnd) {
   if (s.down === 3) passing = s.toGo <= 2 ? 0.45 : 0.85;
   if (hurrying(s)) passing = 0.85;
   if (s.quarter >= 4 && lead > 7) passing = 0.3;
-  if (rnd() >= passing) return pick(rnd, [['insideLeft', 3], ['insideRight', 3], ['outsideLeft', 1.6], ['outsideRight', 1.6]]);
-  const long = s.toGo >= 8;
-  return pick(rnd, [['slants', long ? 1.5 : 3], ['sticks', 2.5], ['mesh', 2], ['flood', 1.5], ['dig', long ? 2.5 : 1], ['verticals', long ? 1.2 : 0.5]]);
+  const long = s.toGo >= 8, short = s.toGo <= 2;
+  // a fake needs room and time: no draw or keeper where one yard is all that is wanted
+  if (rnd() >= passing) return pick(rnd, [['insideLeft', 3], ['insideRight', 3], ['outsideLeft', 1.6], ['outsideRight', 1.6], ['draw', short ? 0 : long ? 2 : 0.8], ['keeper', short ? 0.3 : 1]]);
+  return pick(rnd, [
+    ['slants', long ? 1.5 : 2.5], ['hitches', long ? 0.3 : 1.2], ['sticks', 2], ['levels', 1.2], ['mesh', 1.5], ['smash', 1],
+    ['dig', long ? 2 : 0.8], ['wheel', long ? 1 : 0.5], ['flood', 1.2], ['verticals', long ? 1 : 0.4],
+  ]);
 }
 
 export function defenseCall(s, rnd) {
   const long = s.toGo >= 8 || (s.quarter >= 4 && s.clock < 120);
-  return pick(rnd, [['man', 3], ['zone', long ? 3 : 2.5], ['deep', long ? 2.5 : 0.7], ['blitz', s.down === 3 ? 1.6 : 1]]);
+  // a yard or two to go, for a new set of tries or for the end zone
+  const short = !long && (s.toGo <= 2 || s.ballOn >= 98);
+  return pick(rnd, [
+    ['man', 3], ['zone', long ? 3 : 2.5], ['deep', long ? 2.5 : 0.7], ['blitz', s.down === 3 ? 1.2 : 0.8],
+    ['stuff', short ? 2.5 : 0], ['zoneBlitz', s.down === 3 ? 1 : 0.4],
+  ]);
 }
 
 /** The play for a two-point try. */
-export const twoPointCall = (rnd) => pick(rnd, [['insideLeft', 2], ['insideRight', 2], ['outsideLeft', 1], ['slants', 2], ['sticks', 1.5], ['mesh', 1.5]]);
+export const twoPointCall = (rnd) => pick(rnd, [['insideLeft', 2], ['insideRight', 2], ['outsideLeft', 1], ['keeper', 1], ['slants', 2], ['sticks', 1.5], ['levels', 1], ['mesh', 1.5]]);
 
 /** After a touchdown: kick, unless going for two changes what the other side needs. */
 export function tryCall(s) {

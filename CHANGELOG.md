@@ -1,4 +1,9 @@
 # Changelog
+## 0.7.3 (not deployed)
+- **The computer coach calls all 8 new plays.** On offense: Keeper, Draw, Hitches, Levels, Smash and Wheel (no Draw with 2 yards or less to go). On defense: Surprise rush, mostly on third down, and Stop the run when 2 yards or less are needed. You meet these when you defend.
+- Computer games (fingerprint baseline rewritten), per team over 1000 games: every balance figure is now in range. Points 26.2 (was 27.2), touchdowns 3.1 (was 3.2), punts 4.9 (was 5.1), completions 68% (was 65%, top of the range is 69%).
+- `node tools/balance.mjs` takes a first seed as well as a number of games.
+- Not verified: nobody has played this version; a real phone or touch screen; frame rate.
 ## 0.7.2 (released Dec 31)
 - **Keeper reworked.** Your runner now fakes it and heads left while the quarterback, who starts 2 yards closer to the line, keeps the ball and goes right. The linebackers and safeties follow the runner for a moment unless they were sent to rush. It averaged 1.7 yards with 1% of runs going 10 or more; now 4.5 yards and 18%, losing ground on 27%. A six-man or surprise rush holds it to about 2.3.
 - The diagram shows the runner's fake path.

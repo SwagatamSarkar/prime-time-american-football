@@ -3,9 +3,9 @@
 - v0.7.0 is merged into `main` and deployed (Dec 31, on Swagatam's word): Outside right and the Draw fixed (`CHANGELOG.md`).
 - v0.7.1 is merged into `main` and deployed (Dec 31, on Swagatam's word): inside runs fixed, run defense stronger.
 - v0.7.2 is merged into `main` and deployed (Dec 31, on Swagatam's word): the Keeper has a fake and gains about 4.5 yards.
-- v0.7.3 is merged into `main`, **not deployed**: the computer coach calls all 8 new plays (`CHANGELOG.md`). Ask before deploying.
+- v0.7.3 is merged into `main` and deployed (Dec 31, on Swagatam's word): the computer coach calls all 8 new plays (`CHANGELOG.md`).
 - Next session:
-  1. Ask for the play test (live is 0.7.2): runs, controls, throw/catch/tackle animation, the close camera after the whistle. Tune from it.
+  1. Ask for the play test of 0.7.3 (live): runs, controls, throw/catch/tackle animation, the close camera after the whistle. Tune from it.
   2. Possible tuning, seen while measuring plays one at a time (not changed): Mesh is strong against everything, about 30 yards a play against Stop the run; Hitches is weak against man coverage and a six-man rush.
   3. Hold phase 3 (full game on screen) until the controls have been play-tested.
 - Still owed by Swagatam: frame rate readings (MacBook Air M2, iPhone 17) and the play test. Ask, do not block on them.

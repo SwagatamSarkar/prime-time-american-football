@@ -1,5 +1,5 @@
 # Changelog
-## 0.7.3 (not deployed)
+## 0.7.3 (released Dec 31)
 - **The computer coach calls all 8 new plays.** On offense: Keeper, Draw, Hitches, Levels, Smash and Wheel (no Draw with 2 yards or less to go). On defense: Surprise rush, mostly on third down, and Stop the run when 2 yards or less are needed. You meet these when you defend.
 - Computer games (fingerprint baseline rewritten), per team over 1000 games: every balance figure is now in range. Points 26.2 (was 27.2), touchdowns 3.1 (was 3.2), punts 4.9 (was 5.1), completions 68% (was 65%, top of the range is 69%).
 - `node tools/balance.mjs` takes a first seed as well as a number of games.

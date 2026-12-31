@@ -63,6 +63,24 @@ const extraRusher = (p) => (p.O.type === 'pass' && !p.passed && !p.carrier ? p.d
 /** Lined up out wide: a receiver, not a lineman. */
 const wide = (a) => Math.abs(a.home[0]) > 6;
 
+const INSIDE = 4; // a run aimed this close to the ball, in yards, goes up the middle
+
+/** Match free blockers to free defenders, closest pair first. */
+function pairUp(p, taken, busy) {
+  const pairs = [];
+  for (const a of p.o) {
+    if (!p.O.block.includes(a.i) || a.engaged || a.down > 0) continue;
+    for (const x of p.d) {
+      if (taken.has(x) || x.blocker || x.down > 0 || dist(a, x) >= 9) continue;
+      pairs.push([dist(a, x) + Math.abs(a.x - x.x) * 1.2 - (p.D.rush.includes(x.i) ? 1.5 : 0), a, x]);
+    }
+  }
+  for (const [, a, x] of pairs.sort((q, r) => q[0] - r[0])) {
+    if (busy.has(a) || taken.has(x)) continue;
+    a.target = x; taken.add(x); busy.add(a);
+  }
+}
+
 /** Each blocker takes one man: the rusher or nearest threat that nobody else has. */
 function pickBlocks(p) {
   const taken = new Set(p.o.map((a) => a.engaged).filter(Boolean));
@@ -71,7 +89,10 @@ function pickBlocks(p) {
   p.picking = null;
   const busy = new Set(); // blockers who found a man this step
   const faking = p.O.draw && !p.carrier; // a draw looks like a pass until the handoff
-  for (const a of p.o) {
+  // up the middle, the nearest pairs go together first: taken in turn, the last lineman was left a man across the field
+  const inside = p.O.type === 'run' && !faking && Math.abs(p.O.gap) < INSIDE;
+  if (inside) pairUp(p, taken, busy);
+  for (const a of inside ? [] : p.o) {
     if (!p.O.block.includes(a.i) || a.engaged || a.down > 0) continue;
     let best = null, score = Infinity;
     for (const x of p.d) {

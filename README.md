@@ -1,4 +1,4 @@
-# Prime Time American Football v0.7.0
+# Prime Time American Football v0.7.1
 
 ![The Prime Time American Football logo](docs/screenshots/logo.jpg)
 
@@ -98,7 +98,7 @@ npm run check      # everything, including browser checks (needs Playwright, see
 - `LICENSE`: all rights reserved
 
 ## Not yet checked
-A real GPU or phone, frame rate, touch on a real screen, Safari and Firefox. The guided drive has been tried only by automated checks and screenshots, not by a person, apart from one early try of the offense (0.4.0). The simulation's balance is compared with NFL averages quoted from memory; points (about 29 a team), touchdowns (about 3.5) and punts (just over 5) are above those ranges.
+A real GPU or phone, frame rate, touch on a real screen, Safari and Firefox. The guided drive has been tried only by automated checks and screenshots, not by a person, apart from one early try of the offense (0.4.0). The simulation's balance is compared with NFL averages quoted from memory; points (27.0 a team), touchdowns (3.2) and punts (5.1) are barely above those ranges.
 
 ## Repo and licence
 https://github.com/SwagatamSarkar/prime-time-american-football. All rights reserved (see `LICENSE`).

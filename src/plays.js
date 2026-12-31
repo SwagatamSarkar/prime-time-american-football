@@ -28,7 +28,8 @@ const run = (label, note, gap) => ({ label, note, type: 'run', carrier: 1, gap, 
 
 export const OFFENSE_PLAYS = {
   insideLeft: run('Inside left', 'Straight ahead. Safe.', 1.2),
-  insideRight: run('Inside right', 'Straight ahead. Safe.', -1.2),
+  // as on the left, the runner starts on the far side of the passer and comes across
+  insideRight: { ...run('Inside right', 'Straight ahead. Safe.', -0.5), align: { 1: [2.2, -5] } },
   outsideLeft: run('Outside left', 'Around the end. Riskier.', 8),
   // the runner starts behind the passer, so that he is already coming across when he gets the ball
   outsideRight: { ...run('Outside right', 'Around the end. Riskier.', -8), align: { 1: [0.2, -7] } },

@@ -99,3 +99,10 @@ test('the line, not a receiver, takes the rushers during a draw fake', () => {
   for (let i = 0; i < 20; i++) stepPlay(p);
   for (const a of p.o) if (a.target && Math.abs(a.home[0]) > 6) assert.ok(!p.D.rush.includes(a.target.i), `slot ${a.i}`);
 });
+test('inside runs gain ground against a six-man rush, on both sides', () => {
+  for (const name of ['insideLeft', 'insideRight']) {
+    let sum = 0;
+    for (let seed = 0; seed < 100; seed++) sum += runPlay(setup(name, 'blitz', seed, 40)).end - 40;
+    assert.ok(sum / 100 > 0, `${name}: ${sum / 100}`);
+  }
+});

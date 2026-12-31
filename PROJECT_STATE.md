@@ -1,5 +1,5 @@
 # Project state
-v0.7.1, engine v0.25.0. See `HANDOFF.md` for next steps.
+v0.7.2, engine v0.25.0. See `HANDOFF.md` for next steps.
 
 ## Roadmap (phases from `docs/Plan.md`)
 | Phase | Status | Left |
@@ -36,7 +36,6 @@ v0.7.1, engine v0.25.0. See `HANDOFF.md` for next steps.
 - The guided drive has no clock, no opposing drive and no punts.
 - Kicks reuse the scrimmage players' numbers and builds.
 - Balance: points (27.0 a team), touchdowns (3.2) and punts (5.1) are barely above targets quoted from memory.
-- The Keeper is weak (1.7 yards); its aim point makes no real difference.
 
 ## Never verified
 A real GPU, a real phone, frame rate, touch on a real screen, Safari, Firefox, the CI and Pages workflows. No person has played the guided drive yet. The intro sound has not been listened to.

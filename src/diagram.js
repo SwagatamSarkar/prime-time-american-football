@@ -30,6 +30,7 @@ export function diagram(side, key) {
     if (play.type === 'run') {
       const [x, z] = men[play.carrier], from = play.draw ? [[x, z], [0, -7]] : [[x, z]];
       out += arrow([...from, [play.gap, 0], [play.gap * 1.15, 8]].map((p) => at(...p)), 'ball');
+      if (play.fake) out += arrow([men[play.fake.man], play.fake.to].map((p) => at(...p)), 'go');
     } else for (const [i, name] of Object.entries(play.routes)) {
       const [x, z] = men[i];
       out += arrow([[x, z], ...route(name, x).map(([dx, dz]) => [x + dx, z + dz])].map((p) => at(...p)), 'go');

@@ -13,7 +13,7 @@ const setup = (offense, defense, seed = 1, ballOn = 25) => ({ offense, defense, 
 
 test('playbook: every offensive play gives all 11 a job', () => {
   for (const [name, p] of Object.entries(OFFENSE_PLAYS)) {
-    const busy = new Set([0, ...(p.carrier !== undefined ? [p.carrier] : []), ...p.block, ...Object.keys(p.routes ?? {}).map(Number)]);
+    const busy = new Set([0, ...(p.carrier !== undefined ? [p.carrier] : []), ...p.block, ...(p.fake ? [p.fake.man] : []), ...Object.keys(p.routes ?? {}).map(Number)]);
     assert.equal(busy.size, 11, name);
     for (const i of p.block) assert.ok(!p.routes?.[i], `${name}: slot ${i} both blocks and runs a route`);
   }
@@ -105,4 +105,13 @@ test('inside runs gain ground against a six-man rush, on both sides', () => {
     for (let seed = 0; seed < 100; seed++) sum += runPlay(setup(name, 'blitz', seed, 40)).end - 40;
     assert.ok(sum / 100 > 0, `${name}: ${sum / 100}`);
   }
+});
+test('the keeper fake holds the linebackers, and the run is worth calling', () => {
+  const at = (name) => { const p = createPlay(setup(name, 'zone', 4)); while (p.t < 1.2 && !p.done) stepPlay(p); return p; };
+  const fooled = at('keeper');
+  assert.ok(fooled.o[1].x > 3, 'the decoy runs left');
+  assert.ok(fooled.d[5].x > -2.6, 'a linebacker goes with him');
+  let sum = 0;
+  for (let seed = 0; seed < 100; seed++) sum += runPlay(setup('keeper', 'zone', seed, 40)).end - 40;
+  assert.ok(sum / 100 > 3, `keeper against zone: ${sum / 100}`);
 });

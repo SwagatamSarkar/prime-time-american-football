@@ -33,8 +33,12 @@ export const OFFENSE_PLAYS = {
   outsideLeft: run('Outside left', 'Around the end. Riskier.', 8),
   // the runner starts behind the passer, so that he is already coming across when he gets the ball
   outsideRight: { ...run('Outside right', 'Around the end. Riskier.', -8), align: { 1: [0.2, -7] } },
-  // the quarterback keeps the ball and the runner blocks for him
-  keeper: { label: 'Keeper', note: 'Your quarterback runs it himself.', type: 'run', carrier: 0, gap: -3, handoff: 0.2, block: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
+  // the quarterback keeps the ball while the runner heads the other way. `fake` is who pretends to have it (slot), where he
+  // runs (yards from the ball) and for how long the linebackers and safeties believe him
+  keeper: {
+    label: 'Keeper', note: 'Fake to your runner, then run it yourself.', type: 'run', carrier: 0, gap: -1.5, handoff: 0.2,
+    align: { 0: [0, -3] }, fake: { man: 1, to: [14, 3], seconds: 1.3 }, block: [2, 3, 4, 5, 6, 7, 8, 9, 10],
+  },
   // he drops back as if to pass, then hands off late
   draw: { ...run('Draw', 'Fake pass, then run. Beats deep cover.', -3), draw: true, handoff: 1.4 },
   slants: pass('Slants', 'Quick, angled in.', { 2: 'slant', 3: 'slant', 4: 'slant', 5: 'flat', 1: 'flat' }),

@@ -15,6 +15,8 @@ const ROUTES = {
   seam: [[0, 16], [-1, 35]],
   hitch: [[0, 6], [-0.6, 5]],
   shallow: [[0, 5], [-8, 6], [-18, 6]],
+  stop: [[0, 8], [-0.5, 7.5]],
+  angle: [[0, 2], [-5, 7], [-9, 10]],
   wheel: [[5, 0], [9, 4], [10, 28]],
 };
 const side = (x) => (x < 0 ? -1 : 1);
@@ -42,10 +44,10 @@ export const OFFENSE_PLAYS = {
   // he drops back as if to pass, then hands off late
   draw: { ...run('Draw', 'Fake pass, then run. Beats deep cover.', -3), draw: true, handoff: 1.4 },
   slants: pass('Slants', 'Quick, angled in.', { 2: 'slant', 3: 'slant', 4: 'slant', 5: 'flat', 1: 'flat' }),
-  hitches: pass('Hitches', 'Stop and turn. Very quick.', { 2: 'hitch', 3: 'hitch', 4: 'hitch', 5: 'hitch', 1: 'flat' }),
+  hitches: pass('Hitches', 'Stop and turn, two cut inside.', { 2: 'shallow', 3: 'stop', 4: 'stop', 5: 'angle', 1: 'flat' }),
   sticks: pass('Sticks', 'Short, for a new set of tries.', { 2: 'curl', 3: 'curl', 4: 'out', 5: 'curl', 1: 'flat' }),
   levels: pass('Levels', 'Crossing at two depths.', { 2: 'shallow', 3: 'in', 4: 'in', 5: 'shallow', 1: 'flat' }),
-  mesh: pass('Mesh', 'Two men cross underneath.', { 2: 'go', 3: 'corner', 4: 'drag', 5: 'drag', 1: 'flat' }),
+  mesh: pass('Mesh', 'Two men cross underneath.', { 2: 'curl', 3: 'corner', 4: 'drag', 5: 'drag', 1: 'flat' }),
   smash: pass('Smash', 'One short, one deep to the corner.', { 2: 'hitch', 3: 'hitch', 4: 'corner', 5: 'corner', 1: 'flat' }),
   dig: pass('Dig', 'Medium, across the middle.', { 2: 'in', 3: 'post', 4: 'out', 5: 'in' }, { block: [1] }),
   wheel: pass('Wheel', 'Your runner sneaks up the sideline.', { 2: 'post', 3: 'curl', 4: 'post', 5: 'drag', 1: 'wheel' }),
@@ -59,6 +61,6 @@ export const DEFENSE_PLAYS = {
   zone: { label: 'Guard areas', note: 'Good all round.', rush: [0, 1, 2, 3], man: {}, zone: { 7: [16, 8], 8: [-16, 8], 6: [8, 7], 4: [1.5, 8], 5: [-7, 7], 9: [9, 19], 10: [-9, 19] } },
   deep: { label: 'Guard deep', note: 'Stops long passes, gives up short.', rush: [0, 1, 2, 3], man: {}, zone: { 7: [15, 16], 8: [-15, 16], 6: [10, 8], 4: [2, 9], 5: [-8, 8], 9: [6, 24], 10: [-6, 24] } },
   blitz: { label: 'Rush the passer', note: 'Six rush. All or nothing.', rush: [0, 1, 2, 3, 4, 6], man: { 7: 2, 8: 3, 9: 4, 5: 1, 10: 5 }, zone: {} },
-  stuff: { label: 'Stop the run', note: 'Crowd the line. Weak deep.', rush: [0, 1, 2, 3], man: { 7: 2, 8: 3 }, zone: { 4: [2.5, 2], 5: [-2.5, 2], 6: [7, 3], 9: [6, 7], 10: [-5, 10] } },
+  stuff: { label: 'Stop the run', note: 'Crowd the line. Weak deep.', rush: [0, 1, 2, 3], man: { 7: 2, 8: 3, 6: 4 }, zone: { 4: [2.5, 2], 5: [-2.5, 2], 9: [6, 7], 10: [-5, 10] } },
   zoneBlitz: { label: 'Surprise rush', note: 'Linebackers rush, one lineman drops.', rush: [1, 2, 3, 4, 5], man: {}, zone: { 0: [9, 4], 6: [2, 7], 7: [15, 12], 8: [-15, 12], 9: [8, 17], 10: [-7, 15] } },
 };

@@ -33,5 +33,6 @@ URL options: `?view=sample&pose=stand|ready|three|throw|run&build=qb|skill|line&
 | `node tools/actions.cjs` | pictures of the throw, catch and tackle in `test-output/actions/` (needs no build) |
 | `node tools/rush.mjs` | how often a steered rusher sacks the passer |
 | `node tools/runs.mjs` | yards for every run play against every defense |
+| `node tools/passes.mjs` | yards for every pass play against every defense |
 
 The browser checks need Playwright: `npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install chromium`. Build first.

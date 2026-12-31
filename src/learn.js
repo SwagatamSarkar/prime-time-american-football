@@ -3,10 +3,11 @@
 import * as THREE from 'three';
 import { createField } from './view.js';
 import { createTeams } from './team.js';
-import { playCamera, defenseCamera } from './director.js';
+import { playCamera, defenseCamera, closeCamera } from './director.js';
 import { NFL } from './rules/nfl.js';
 import { YARD } from './playbook.js';
 import { stepPlay, openness, nearestDefender, ballPosition, STEP } from './play.js';
+import { createPlayView } from './playview.js';
 import { poseFor } from './anim.js';
 import { createLesson, menu, begin, finish, situation, INTRO, START } from './lesson.js';
 import { targets, runCue, chaseCue, gradeThrow, gradeDive, pressed, arrows, symbols, onScreen } from './cues.js';
@@ -24,7 +25,7 @@ export function createLearn({ dom, shop, low, lod, seed = 1 }) {
     teams?.dispose();
     teams = createTeams(field.scene, shop, { sculpted: !low, kits: side === 'offense' ? { home: 'home', away: 'away' } : { home: 'away', away: 'home' } });
     teams.setLod(lod);
-    for (const t of teams.players) { const root = t.player.figure.root; root.rotation.order = 'YXZ'; t.run = Math.random() * 6; t.fall = 0; }
+    for (const t of teams.players) { const root = t.player.figure.root; root.rotation.order = 'YXZ'; t.fall = 0; }
   }
   dress('offense');
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 600);
@@ -47,13 +48,15 @@ export function createLearn({ dom, shop, low, lod, seed = 1 }) {
   const mark = new THREE.Mesh(new THREE.CircleGeometry(0.7, 32).rotateX(-Math.PI / 2), paint(0xffd21f, 0.55));
   mark.position.y = 0.025; field.scene.add(mark);
   field.ball.scale.setScalar(1.8);
+  const view = createPlayView({ ball: field.ball });
+  let zoom = 0;
 
   let lesson = createLesson(seed), play = null, mode = 'intro', acc = 0, message = '';
   let drag = null, stick = null, throwTo, held = new Set();
   let side = 'offense', control = 4, dive = false, seenThrow, seenCatch;
   const defending = () => side === 'defense';
   const where = () => (defending() ? stopSituation(lesson) : situation(lesson));
-  const follow = new THREE.Vector3(), base = { position: new THREE.Vector3(), target: new THREE.Vector3() }, look = new THREE.Vector3();
+  const at = new THREE.Vector3(), follow = new THREE.Vector3(), base = { position: new THREE.Vector3(), target: new THREE.Vector3() }, look = new THREE.Vector3();
   const offset = () => ((play ? play.ballOn : lesson.state.ballOn) - START) * YARD;
 
   // prompts: the keys to press, when, and how it went
@@ -152,12 +155,12 @@ export function createLearn({ dom, shop, low, lod, seed = 1 }) {
       const root = t.player.figure.root, man = play?.men[i];
       root.position.set(man ? man.x * YARD : t.at.x, 0, z0 + (man ? man.z * YARD : t.at.z));
       root.rotation.set(0, t.at.turn, 0);
-      t.fall = 0;
       t.player.pose({ ...poseFor({ stance: t.at.stance }) }, 0);
     });
     const [x, , z] = play ? ballPosition(play) : [0, 0, 0];
     field.ball.position.set(x * YARD, 0.09, z0 + z * YARD);
     follow.set(0, 0, z0);
+    view.reset(teams.players); zoom = 0; field.ball.scale.setScalar(1.8);
   }
 
   function showMenu() {
@@ -281,27 +284,9 @@ export function createLearn({ dom, shop, low, lod, seed = 1 }) {
 
   function animate(dt) {
     const z0 = offset(), live = mode === 'live' || mode === 'after';
-    teams.players.forEach((t, i) => {
-      const man = play?.men[i], root = t.player.figure.root;
-      if (!live || !man) { if (mode === 'menu' || mode === 'intro') t.player.pose(poseFor({ stance: t.at.stance }), dt); return; }
-      const over = mode === 'after';
-      const vx = over ? 0 : man.vx * YARD, vz = over ? 0 : man.vz * YARD, speed = Math.hypot(vx, vz);
-      root.position.set(man.x * YARD, 0, z0 + man.z * YARD);
-      const face = speed > 0.7 ? Math.atan2(vx, vz) : root.rotation.y;
-      root.rotation.y += Math.atan2(Math.sin(face - root.rotation.y), Math.cos(face - root.rotation.y)) * Math.min(1, dt * 10);
-      // the man with the ball goes down when the play ends on him; a beaten tackler goes down for a moment
-      const tackled = over && man === play.holder && !play.done.td && !play.done.outOfBounds && play.kind === 'scrimmage' && lesson.state.phase !== 'try';
-      t.fall += ((tackled || man.down > 0.75 || (!over && man.dive > 0) ? 1 : 0) - t.fall) * Math.min(1, dt * 8);
-      root.rotation.x = t.fall * 1.35; root.position.y = t.fall * 0.15;
-      t.run += speed * dt * 2.1;
-      t.player.pose(poseFor({ stance: t.at.stance, live: true, speed, phase: t.run, carrying: man === play.carrier, throwing: play.air?.from === man && play.air.t < 0.3, blocking: !!(man.engaged || man.blocker) }), dt);
-    });
+    if (live && play) view.update(play, teams.players, { dt, z0, over: mode === 'after', stands: lesson.state.phase === 'try' });
+    else if (mode === 'menu' || mode === 'intro') for (const t of teams.players) t.player.pose(poseFor({ stance: t.at.stance }), dt);
 
-    if (live) {
-      const [x, y, z] = ballPosition(play), held = play.holder;
-      if (held) field.ball.position.set(held.x * YARD + 0.18, mode === 'after' ? 0.3 : 1.05, z0 + held.z * YARD + 0.18);
-      else field.ball.position.set(x * YARD, Math.max(0.09, y * YARD), z0 + z * YARD);
-    }
     mark.position.set(field.ball.position.x, 0.025, field.ball.position.z);
     mark.visible = !!play?.holder || mode === 'menu' || mode === 'intro';
 
@@ -329,7 +314,15 @@ export function createLearn({ dom, shop, low, lod, seed = 1 }) {
     follow.z += (z0 + goal - follow.z) * Math.min(1, dt * 4);
     follow.x += ((live ? (spot ? spot[0] * YARD : field.ball.position.x) * 0.5 : 0) - follow.x) * Math.min(1, dt * 3);
     camera.position.copy(base.position).add(follow);
-    camera.lookAt(look.copy(base.target).add(follow));
+    look.copy(base.target).add(follow);
+    // once the whistle has gone, move in on the ball to see how it ended
+    // (not after a pass nobody caught: there is only a ball on the grass to see)
+    zoom += ((mode === 'after' && play.kind === 'scrimmage' && !play.done.incomplete ? 1 : 0) - zoom) * Math.min(1, dt * 3);
+    if (zoom > 0.001) {
+      const near = closeCamera(base, field.ball.position);
+      camera.position.lerp(at.set(...near.position), zoom); look.lerp(at.set(...near.target), zoom);
+    }
+    camera.lookAt(look);
     field.sun.position.z = -10 + follow.z; field.sun.target.position.z = 3 + follow.z;
   }
 

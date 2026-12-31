@@ -2,7 +2,12 @@
 ## State
 - v0.5.0 is merged into `main` and live (Dec 31). CI passed.
 - Swagatam tried the v0.4.0 tutorial (Dec 31) and found it hard; asked for on-screen keys and timing feedback. Built in 0.5.0, waiting to be tried. Which device and what was hard: not yet known.
-- Next: tune from that play test; fix the easy sack (pass protection does not handle a steered rusher well: `pickBlocks` in `src/play.js`). Frame rate readings are still owed.
+- Next session (Swagatam will test later; keep building, on a feature branch):
+  1. Fix the easy sack: a steered rusher sacks about 40% of passes (6% with nobody steering). See `pickBlocks` in `src/play.js`.
+  2. Phase 2 leftovers: catch, tackle and throw animation, then more plays to choose from. Show pictures of figure and camera changes.
+  3. Hold phase 3 (full game on screen) until the controls have been play-tested.
+- Still owed by Swagatam: frame rate readings (MacBook Air M2, iPhone 17) and a play test of 0.5.0. Ask, do not block on them.
+- Ask before pushing, merging or deploying.
 - Phase 1 step 1 (starter kit, checks, CI files) is built. CI is one thin job (tests, build).
 - Step 2 (sample player) was approved on Dec 30.
 - Step 3 (field, 22 players, play camera) is built.

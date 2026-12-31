@@ -23,18 +23,19 @@ export const route = (name, x) => ROUTES[name].map(([dx, dz]) => [dx * side(x), 
 
 const WR_SLOTS = [2, 3, 4, 5, 1];
 const pass = (label, note, routes, { block = [] } = {}) => ({ label, note, type: 'pass', routes: Object.fromEntries(WR_SLOTS.map((i) => [i, routes[i]]).filter(([, r]) => r)), block: [...block, 6, 7, 8, 9, 10] });
-// `gap` is where the run aims, in yards across from the ball.
+// `gap` is where the run aims, in yards across from the ball. `align` moves a man from his usual spot for this play: slot -> [x, z].
 const run = (label, note, gap) => ({ label, note, type: 'run', carrier: 1, gap, block: [2, 3, 4, 5, 6, 7, 8, 9, 10] });
 
 export const OFFENSE_PLAYS = {
   insideLeft: run('Inside left', 'Straight ahead. Safe.', 1.2),
   insideRight: run('Inside right', 'Straight ahead. Safe.', -1.2),
   outsideLeft: run('Outside left', 'Around the end. Riskier.', 8),
-  outsideRight: run('Outside right', 'Around the end. Riskier.', -9),
+  // the runner starts behind the passer, so that he is already coming across when he gets the ball
+  outsideRight: { ...run('Outside right', 'Around the end. Riskier.', -8), align: { 1: [0.2, -7] } },
   // the quarterback keeps the ball and the runner blocks for him
   keeper: { label: 'Keeper', note: 'Your quarterback runs it himself.', type: 'run', carrier: 0, gap: -3, handoff: 0.2, block: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
   // he drops back as if to pass, then hands off late
-  draw: { ...run('Draw', 'Fake pass, then run. Beats deep cover.', -1.2), draw: true, handoff: 1.4 },
+  draw: { ...run('Draw', 'Fake pass, then run. Beats deep cover.', -3), draw: true, handoff: 1.4 },
   slants: pass('Slants', 'Quick, angled in.', { 2: 'slant', 3: 'slant', 4: 'slant', 5: 'flat', 1: 'flat' }),
   hitches: pass('Hitches', 'Stop and turn. Very quick.', { 2: 'hitch', 3: 'hitch', 4: 'hitch', 5: 'hitch', 1: 'flat' }),
   sticks: pass('Sticks', 'Short, for a new set of tries.', { 2: 'curl', 3: 'curl', 4: 'out', 5: 'curl', 1: 'flat' }),

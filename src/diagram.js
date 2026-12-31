@@ -3,12 +3,12 @@ import { FORMATIONS } from './playbook.js';
 import { OFFENSE_PLAYS, DEFENSE_PLAYS, route } from './plays.js';
 import { onScreen } from './cues.js';
 
-const W = 100, H = 70, SCALE = 2.4, DEEP = 19; // yards beyond the ball that fit
+const W = 100, H = 70, SCALE = 2.4, DEEP = 19, BACK = 6.4; // yards beyond and behind the ball that fit
 
 /** Yards from the ball to picture points. */
 function mapper(side) {
   const base = side === 'offense' ? 52 : 22;
-  return (x, z) => { const [r, u] = onScreen(x, Math.min(z, DEEP), side); return [W / 2 + r * SCALE * 1.05, base - u * SCALE]; };
+  return (x, z) => { const [r, u] = onScreen(x, Math.max(-BACK, Math.min(z, DEEP)), side); return [W / 2 + r * SCALE * 1.05, base - u * SCALE]; };
 }
 const n = (v) => Math.round(v * 10) / 10;
 const line = (points, cls) => `<polyline class="${cls}" points="${points.map(([x, y]) => `${n(Math.max(2, Math.min(W - 2, x)))},${n(y)}`).join(' ')}"/>`;
@@ -22,7 +22,8 @@ const dot = ([x, y], cls, r = 2.2) => `<circle class="${cls}" cx="${n(x)}" cy="$
 const svg = (body) => `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${body}</svg>`;
 
 export function diagram(side, key) {
-  const at = mapper(side), men = FORMATIONS[side].slots.map(([, x, z]) => [x, z]);
+  const at = mapper(side), align = (side === 'offense' && OFFENSE_PLAYS[key].align) || {};
+  const men = FORMATIONS[side].slots.map(([, x, z], i) => align[i] ?? [x, z]);
   let out = line([[0, at(0, 0)[1]], [W, at(0, 0)[1]]], 'los');
   if (side === 'offense') {
     const play = OFFENSE_PLAYS[key];

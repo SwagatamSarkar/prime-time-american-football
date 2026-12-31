@@ -9,6 +9,9 @@ import * as act from './actions.js';
 
 const turn = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * Math.min(1, k);
 
+/** The quarterback still looking to throw, or faking it: the ball is in both hands. */
+const passer = (play, man) => man !== play.carrier && (play.O?.type === 'pass' || !!play.O?.draw);
+
 /** `ball` is the field's ball; `players` below is `createTeams().players`. */
 export function createPlayView({ ball }) {
   const v = new THREE.Vector3(), w = new THREE.Vector3();
@@ -70,7 +73,7 @@ export function createPlayView({ ball }) {
       const holding = man === play.holder, gather = play.caughtAt === undefined ? 0 : 1 - (play.t - play.caughtAt + since) / 0.35;
       let pose = poseFor({ stance: t.at.stance, live: true, speed, phase: t.run, carrying: false, blocking: !!(man.engaged || man.blocker) });
       if (holding && man === play.carrier) pose = act.carryPose(pose, Math.max(0, gather));
-      else if (holding && play.O?.type === 'pass') pose = { ...act.throwPose(0), footR: pose.footR, footL: pose.footL, hipsY: pose.hipsY };
+      else if (holding && passer(play, man)) pose = { ...act.throwPose(0), footR: pose.footR, footL: pose.footL, hipsY: pose.hipsY };
       if (t.fall > 0.05) pose = act.blend(pose, act.DIVING, t.fall);
       if (thrower) pose = act.throwPose(thrown);
 
@@ -121,8 +124,7 @@ export function createPlayView({ ball }) {
     if (holder) {
       // in his hands, so it goes down with him
       const root = figureOf(holder), gather = play.caughtAt === undefined ? 0 : Math.max(0, 1 - (play.t - play.caughtAt + since) / 0.35);
-      const passer = holder !== play.carrier && play.O?.type === 'pass';
-      ball.position.copy(toWorld(root, passer ? [-0.08, 1.31, 0.3] : act.carrySpot(gather)));
+      ball.position.copy(toWorld(root, passer(play, holder) ? [-0.08, 1.31, 0.3] : act.carrySpot(gather)));
       ball.rotation.set(-0.3, root.rotation.y, 0);
       ball.scale.setScalar(1.45);
     } else if (play.air) {

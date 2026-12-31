@@ -1,4 +1,4 @@
-# Prime Time American Football v0.5.0
+# Prime Time American Football v0.6.0
 
 ![The Prime Time American Football logo](docs/screenshots/logo.jpg)
 
@@ -6,7 +6,7 @@
 
 **American football in your browser, presented like a TV broadcast.** A stylized 3D game (Three.js + Vite) on the Prime Time engine (pinned: v0.25.0). Nothing to install, no account, nothing sent anywhere. All teams and players are fictional.
 
-**New to football? Start with "Learn to play".** Play one drive on offense (a run, then a pass, then plays your coach suggests) or on defense (steer one player and stop them). The screen shows what to press and when, says whether you were in time, and explains each result in everyday words. The computer plays on easy.
+**New to football? Start with "Learn to play".** Play one drive on offense (a run, then a pass, then plays your coach suggests or any from the playbook) or on defense (steer one player and stop them). The screen shows what to press and when, says whether you were in time, and explains each result in everyday words. The computer plays on easy.
 
 This is an early build: there is no full game yet.
 
@@ -33,7 +33,9 @@ This is an early build: there is no full game yet.
 ### On screen now
 - **Opening:** tap to start, the Prime Time Games ident, the game's logo, then the menu. Any tap or key moves on. Sound starts only after the first tap.
 - **Menu:** Learn to play, Player, Field, graphics level. Quick game is marked as coming soon.
-- **Learn to play:** a guided drive from 30 yards out. Steer the runner, tap a receiver to throw, pick from three plays, kick. Or defend: pick a coverage, chase, dive, switch players.
+- **Learn to play:** a guided drive from 30 yards out. Steer the runner, tap a receiver to throw, pick from your coach's suggestions or the whole playbook, kick. Or defend: pick a defense, chase, dive, switch players.
+- **Playbook:** 16 offensive plays and six defenses, each with a small diagram.
+- **Animation:** throws, catches, tackles and dives, with a closer view after the whistle.
 - **Prompts:** keys to hold, when to cut, throw or dive, and early, late or on-time feedback.
 - **Helps for beginners:** slower defenders, blocks that hold longer, slowed time while you pass or when it is time to press, lines showing where players will run, and no penalties until you have run and passed once.
 - **Player sample:** helmet and shoulder pads, five poses, three builds, home and away kits.
@@ -42,7 +44,7 @@ This is an early build: there is no full game yet.
 
 ### In the engine room (not on screen yet)
 - **Rules** (2026 NFL, simplified): downs, clock, scoring, tries, kickoffs, two-minute warning, timeouts and overtime.
-- **Plays:** ten offensive calls and four defenses, played by all 22.
+- **Plays:** 16 offensive calls and six defenses, played by all 22.
 - **Turnovers:** interceptions run back, loose balls chased and returned.
 - **Kicks:** kickoffs, onside kicks, punts, field goals and tries with coverage, blocks and returns. Whether a field goal is on target follows the kicker's odds.
 - **Penalties:** false start, offside, offensive and defensive holding, pass interference, unnecessary roughness, block in the back. The fouled side can decline.
@@ -80,6 +82,8 @@ npm run check      # everything, including browser checks (needs Playwright, see
 | `lesson.js`, `stop.js`, `cues.js`, `learn.js`, `anim.js` | the guided drives: offense, defense, prompts, the screen and controls, running poses |
 | `view.js`, `team.js`, `director.js`, `stage.js` | field, players on it, cameras, lights |
 | `gear.js`, `helmet.js`, `shapes.js`, `rigfigures.js`, `roster.js`, `poses.js` | players |
+| `actions.js`, `playview.js` | throw, catch and tackle motion; a play on screen |
+| `diagram.js` | the playbook's pictures |
 | `intro.js`, `brand.js` | the opening, the lettering and logo |
 | `main.js`, `device.js`, `readout.js` | menu, device tiers, readout |
 

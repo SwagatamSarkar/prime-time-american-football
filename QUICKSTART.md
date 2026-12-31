@@ -30,5 +30,7 @@ URL options: `?view=sample&pose=stand|ready|three|throw|run&build=qb|skill|line&
 | `node tools/smoke.cjs` | every button, and a lost and restored WebGL context |
 | `node tools/mobile.cjs` | sideways-phone layout at six sizes and two fonts; upright shows "Turn your phone" and pauses |
 | `node tools/shots.cjs` | pictures of the sample in `test-output/shots/` |
+| `node tools/actions.cjs` | pictures of the throw, catch and tackle in `test-output/actions/` (needs no build) |
+| `node tools/rush.mjs` | how often a steered rusher sacks the passer |
 
 The browser checks need Playwright: `npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install chromium`. Build first.

@@ -1,11 +1,11 @@
 # Project state
-v0.5.0, engine v0.25.0. See `HANDOFF.md` for next steps.
+v0.6.0, engine v0.25.0. See `HANDOFF.md` for next steps.
 
 ## Roadmap (phases from `docs/Plan.md`)
 | Phase | Status | Left |
 | --- | --- | --- |
 | 1. Figures, field, frame rate | Built; gate open | Frame rate readings from the MacBook Air M2 and iPhone 17 |
-| 2. One playable drive | Guided offense and defense, with prompts | Swagatam's feel test; sack balance; a full playbook; better animation (catch, tackle, throw) |
+| 2. One playable drive | Guided offense and defense, with prompts | Swagatam's feel test |
 | 3. Full game | Rules and computer play built, not on screen; tutorial started | A full game on screen, rules guide, practice |
 | 4. Broadcast | Not started | Stadiums, crowd, score bug, replays, sound, win probability |
 | 5. Release | Not started | Review, fixes, public release, portal build |
@@ -21,11 +21,13 @@ v0.5.0, engine v0.25.0. See `HANDOFF.md` for next steps.
 | Defensive drive (pure part) | `src/stop.js` |
 | Prompts and timing feedback | `src/cues.js` |
 | Running and blocking poses | `src/anim.js` |
+| Throw, catch, tackle and dive; a play on screen | `src/actions.js`, `src/playview.js` |
+| Playbook diagrams | `src/diagram.js` |
 | Rules and penalties | `src/rules/` |
 | Live play, plays, ball | `src/play.js`, `src/plays.js`, `src/ball.js` |
 | Returns, loose balls, 22-player kicks | `src/agents.js`, `src/ending.js`, `src/specialteams.js`, `src/kicks.js` |
 | Computer coach, whole game | `src/coach.js`, `src/sim.js` |
-| Balance | `tools/balance.mjs` |
+| Balance, and sacks with a steered rusher | `tools/balance.mjs`, `tools/rush.mjs` |
 | Field, 22 players, cameras | `src/view.js`, `src/team.js`, `src/director.js`, `src/playbook.js` |
 | Players | `src/roster.js`, `src/rigfigures.js`, `src/gear.js`, `src/helmet.js`, `src/shapes.js`, `src/poses.js` |
 | Menu, sample viewer, readout, tiers | `index.html`, `src/main.js`, `src/stage.js`, `src/readout.js`, `src/device.js` |

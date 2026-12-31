@@ -1,11 +1,12 @@
-# Handoff (Dec 30, 2026, v0.4.0)
+# Handoff (Dec 31, 2026, v0.6.0)
 ## State
-- v0.5.0 is merged into `main` and live (Dec 31). CI passed.
-- Swagatam tried the v0.4.0 tutorial (Dec 31) and found it hard; asked for on-screen keys and timing feedback. Built in 0.5.0, waiting to be tried. Which device and what was hard: not yet known.
-- Next session (Swagatam will test later; keep building, on a feature branch):
-  1. Fix the easy sack: a steered rusher sacks about 40% of passes (6% with nobody steering). See `pickBlocks` in `src/play.js`.
-  2. Phase 2 leftovers: catch, tackle and throw animation, then more plays to choose from. Show pictures of figure and camera changes.
-  3. Hold phase 3 (full game on screen) until the controls have been play-tested.
+- v0.6.0 is on branch `v0.6.0`, **not pushed, not merged, not deployed**. `main` and the live site are v0.5.0.
+- In it: the easy sack fixed (`tools/rush.mjs` measures it; dials `seeRush`, `body`, `squeeze`, `guard` in `src/agents.js`, which act only on a steered rusher), throw, catch and tackle animation (`src/actions.js`, `src/playview.js`; pictures with `node tools/actions.cjs`), a close camera after the whistle, and a playbook with 8 new plays.
+- Next session:
+  1. Ask Swagatam to approve the animation pictures and camera, then push and merge if told to.
+  2. Tune from the play test of 0.5.0 or 0.6.0.
+  3. Weak plays: Outside right (under 1 yard), Draw against man or a rush. The computer coach does not call the new plays (adding them moves the fingerprints).
+  4. Hold phase 3 (full game on screen) until the controls have been play-tested.
 - Still owed by Swagatam: frame rate readings (MacBook Air M2, iPhone 17) and a play test of 0.5.0. Ask, do not block on them.
 - Ask before pushing, merging or deploying.
 - Phase 1 step 1 (starter kit, checks, CI files) is built. CI is one thin job (tests, build).
@@ -13,7 +14,7 @@
 - Step 3 (field, 22 players, play camera) is built.
 - Step 4 (readout) is built. **Waiting for Swagatam's readings** from a MacBook Air M2 and an iPhone 17.
 - Published Dec 31: public repo SwagatamSarkar/prime-time-american-football (`main`), live at https://swagatamsarkar.github.io/prime-time-american-football/. CI passed on GitHub; deploys stay by hand. The live site loaded Learn to play, Player and Field with no console errors (headless Chromium, Mac GPU).
-- `npm run check` passes on 0.5.0 (baseline rewritten; browser checks use Metal on a Mac).
+- `npm run check` passes on 0.6.0 (browser checks use Metal on a Mac).
 ## Phase 2 sim (Dec 30, started on Swagatam's go-ahead; nothing on screen uses it)
 - `createPlay`/`stepPlay(play, input)` take `{ move, throwTo, hold }` for the player's controls. Coordinates: yards from the ball, the ball always spotted in the middle (hash placement is not modelled).
 - Penalties, turnover returns and 22-player kicks are in (v0.3.0). Not modelled: offsetting or multiple fouls, penalties on kicks other than a block in the back on a return, fouls on tries, safety kicks as punts, hash marks.

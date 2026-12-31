@@ -59,7 +59,9 @@ const { open, outDir, logPage, SLOW } = require('./lib/browser.cjs');
     }
     // defending: one play, with the steered man pushed, a dive and a switch
     await page.click('#learnBack'); await page.click('#toLearn');
-    await press('defend'); await press('zone'); await press('go');
+    await press('defend'); await press('book'); // the play is picked from the playbook
+    await page.screenshot({ path: outDir('smoke') + '/book.png' });
+    await page.click('#book [data-id="zone"]'); await press('go');
     await page.keyboard.down('ArrowUp');
     await page.waitForFunction(() => window.__football.lesson().t > 0.5);
     await page.screenshot({ path: outDir('smoke') + '/defend-live.png' });

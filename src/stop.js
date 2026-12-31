@@ -29,7 +29,7 @@ export function stopSituation(L) {
 export function stopMenu(L) {
   const pick = (id, label) => ({ id, label });
   if (L.over) return { text: L.over, choices: [pick('again', 'Defend another drive')] };
-  return { text: 'Pick how your team defends.', choices: [pick('man', 'Cover each man'), pick('zone', 'Guard areas'), pick('blitz', 'Rush the passer'), pick('deep', 'Guard deep')] };
+  return { text: 'Pick how your team defends.', choices: [pick('man', 'Cover each man'), pick('zone', 'Guard areas'), pick('blitz', 'Rush the passer'), pick('deep', 'Guard deep'), pick('book', 'All defenses')] };
 }
 
 /** Set up their next play against the defense you chose. On fourth down they may punt (null) or try a field goal. */

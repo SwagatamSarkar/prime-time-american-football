@@ -79,3 +79,9 @@ test('rushing the passer yourself helps, but does not sack him most of the time'
   }
   assert.ok(sackRate({ control: 4, n: 200 }) > none);
 });
+test('the keeper keeps the ball, and the draw hands off late', () => {
+  const at = (name, seconds) => { const p = createPlay(setup(name, 'deep', 4)); while (p.t < seconds && !p.done) stepPlay(p); return p; };
+  assert.equal(at('keeper', 0.7).carrier?.pos, 'QB');
+  assert.equal(at('draw', 1.2).carrier, null);
+  assert.equal(at('draw', 1.5).carrier?.pos, 'RB');
+});

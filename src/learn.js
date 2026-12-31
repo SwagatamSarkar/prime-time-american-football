@@ -11,6 +11,7 @@ import { createPlayView } from './playview.js';
 import { poseFor } from './anim.js';
 import { createLesson, menu, begin, finish, situation, INTRO, START } from './lesson.js';
 import { targets, runCue, chaseCue, gradeThrow, gradeDive, pressed, arrows, symbols, onScreen } from './cues.js';
+import { diagram, pages, describe } from './diagram.js';
 import { createStop, stopMenu, beginStop, finishStop, stopSituation } from './stop.js';
 
 const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], a: [-1, 0], d: [1, 0], w: [0, 1], s: [0, -1] };
@@ -113,6 +114,21 @@ export function createLearn({ dom, shop, low, lod, seed = 1 }) {
     for (const k of keycaps) { k.classList.toggle('held', holding.includes(k.dataset.k)); k.classList.toggle('hint', wanted.includes(k.dataset.k)); }
   }
 
+  // the playbook: every play for your side, drawn
+  function book(page = 0) {
+    const all = pages(side), tab = (label, on, run) => { const b = document.createElement('button'); b.textContent = label; b.setAttribute('aria-pressed', on); b.onclick = run; return b; };
+    $('bookTabs').replaceChildren(...all.map(([name], i) => tab(name, i === page, () => book(i))), tab('Close', false, closeBook));
+    $('bookPlays').replaceChildren(...all[page][1].map((key) => {
+      const play = describe(side, key), b = document.createElement('button');
+      b.className = 'play'; b.dataset.id = key;
+      b.innerHTML = `${diagram(side, key)}<b>${play.label}</b><span>${play.note}</span>`;
+      b.onclick = () => { closeBook(); act(key); };
+      return b;
+    }));
+    $('book').hidden = false;
+  }
+  const closeBook = () => { $('book').hidden = true; };
+
   function say(title, text, buttons) {
     $('situation').textContent = title;
     $('coach').textContent = text;
@@ -185,6 +201,7 @@ export function createLearn({ dom, shop, low, lod, seed = 1 }) {
     if (id === 'defend') return startDrive('defense');
     if (id === 'again') return startDrive(side, seed + 1);
     if (id === 'next') return showMenu();
+    if (id === 'book') return book();
     if (id === 'dive') { if (mode === 'live' && !dive) { dive = true; dived = true; feedback(gradeDive(play, control)); } return; }
     if (id === 'switch') { if (play) control = nearestDefender(play, control); return; }
     if (id === 'go') {
@@ -232,6 +249,8 @@ export function createLearn({ dom, shop, low, lod, seed = 1 }) {
     drag = null; stick = null;
   };
   const keyDown = (e) => {
+    // with the playbook open, keys belong to its buttons
+    if (!$('book').hidden) { if (e.key === 'Escape') closeBook(); return; }
     if ((e.key === ' ' || e.key === 'Enter') && defending() && mode === 'live') { e.preventDefault(); if (!e.repeat) act('dive'); return; }
     if (e.key === ' ' || e.key === 'Enter') { if (e.target.tagName !== 'BUTTON') { e.preventDefault(); $('choices').querySelector('.main')?.click(); } return; }
     if (KEYS[e.key]) { e.preventDefault(); held.add(e.key); return; }
@@ -347,7 +366,7 @@ export function createLearn({ dom, shop, low, lod, seed = 1 }) {
       for (const m of paths.children) m.geometry.dispose();
       for (const m of [scrimmage, target, mark, mine, landing, ...rings]) field.scene.remove(m);
       scrimmage.geometry.dispose(); target.geometry.dispose(); ringGeo.dispose(); mark.geometry.dispose();
-      cue(''); $('feedback').textContent = ''; $('tags').replaceChildren(); $('keys').hidden = true;
+      closeBook(); cue(''); $('feedback').textContent = ''; $('tags').replaceChildren(); $('keys').hidden = true;
       teams.dispose(); field.dispose();
     },
   };

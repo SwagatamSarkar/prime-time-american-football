@@ -1,4 +1,4 @@
-// Many computer-against-computer games, per team per game, beside rough NFL figures. `node tools/balance.mjs [games]`.
+// Many computer-against-computer games, per team per game, beside rough NFL figures. `node tools/balance.mjs [games] [first seed]`.
 // The target ranges are from memory of recent NFL league averages, not checked against a published table.
 import { playGame } from '../src/sim.js';
 
@@ -46,7 +46,7 @@ export const TARGETS = {
 };
 
 if (process.argv[1]?.endsWith('balance.mjs')) {
-  const games = Number(process.argv[2] || 200), got = measure(games);
+  const games = Number(process.argv[2] || 200), got = measure(games, Number(process.argv[3] || 1));
   console.log(`${games} games, per team per game`);
   for (const [k, v] of Object.entries(got)) { const [a, b] = TARGETS[k]; console.log(`${v >= a && v <= b ? ' ok ' : 'OUT '} ${k.padEnd(26)} ${v.toFixed(2).padStart(7)}   target ${a} to ${b}`); }
 }

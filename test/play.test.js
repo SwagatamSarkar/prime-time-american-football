@@ -6,6 +6,7 @@ import { OFFENSE_PLAYS, DEFENSE_PLAYS } from '../src/plays.js';
 import { teamRatings, playGame } from '../src/sim.js';
 import { intercept, ballAt, flight } from '../src/ball.js';
 import { measure, TARGETS } from '../tools/balance.mjs';
+import { offenseCall, defenseCall } from '../src/coach.js';
 import { sackRate, MEN } from '../tools/rush.mjs';
 
 const T = teamRatings(1, 0), U = teamRatings(1, 1), teams = { offense: T.offense, defense: U.defense };
@@ -114,4 +115,18 @@ test('the keeper fake holds the linebackers, and the run is worth calling', () =
   let sum = 0;
   for (let seed = 0; seed < 100; seed++) sum += runPlay(setup('keeper', 'zone', seed, 40)).end - 40;
   assert.ok(sum / 100 > 3, `keeper against zone: ${sum / 100}`);
+});
+
+test('the computer coach uses the whole playbook, and saves the run stopper for short yardage', () => {
+  const rnd = forkRng(1, 'coach'), offense = new Set(), defense = new Set(), long = new Set();
+  const state = (down, toGo) => ({ score: [0, 0], poss: 0, ballOn: 40, down, toGo, quarter: 1, clock: 600, timeouts: [3, 3], running: false });
+  for (let i = 0; i < 2000; i++) {
+    const down = 1 + (i % 3), toGo = 1 + (i % 12);
+    offense.add(offenseCall(state(down, toGo), rnd));
+    defense.add(defenseCall(state(down, toGo), rnd));
+    long.add(defenseCall(state(down, 10), rnd));
+  }
+  assert.deepEqual([...offense].sort(), Object.keys(OFFENSE_PLAYS).sort());
+  assert.deepEqual([...defense].sort(), Object.keys(DEFENSE_PLAYS).sort());
+  assert.ok(!long.has('stuff'));
 });

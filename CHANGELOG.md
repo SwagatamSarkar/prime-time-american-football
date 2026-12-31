@@ -1,5 +1,5 @@
 # Changelog
-## 0.7.4
+## 0.7.4 (released Dec 31)
 - **Mesh is toned down.** It averaged 14.6 yards a play, and 35 against Stop the run, where nobody covered the slot receiver. That defense now puts its extra defensive back on that receiver, and the left receiver on Mesh runs a curl instead of going deep. Now 10.1 yards, and 11.6 against Stop the run; 8.3 against man coverage (was 11.3).
 - **Stop the run also gives up less to other passes** that used the slot receiver (for example Wheel, 19.0 to 11.6 yards; Slants, 15.0 to 10.9).
 - **Hitches does more against man coverage and the rush.** The hitches are run 2 yards deeper, the left receiver crosses underneath and the tight end angles inside. Against man coverage: 2.5 to 6.6 yards; against Rush the passer: 1.1 to 7.1; over all defenses: 3.6 to 6.9. Fewer passes are caught (79% to 73%).

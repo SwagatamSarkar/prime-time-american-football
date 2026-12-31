@@ -1,12 +1,10 @@
 # Handoff (Dec 31, 2026, v0.7.0)
 ## State
-- v0.6.0 is merged into `main` and live.
-- v0.7.0 is on branch `fix/weak-runs`, not pushed: Outside right and the Draw fixed (`CHANGELOG.md`).
+- v0.7.0 is merged into `main` and deployed (Dec 31, on Swagatam's word): Outside right and the Draw fixed (`CHANGELOG.md`).
 - Next session:
-  1. Push, merge and deploy 0.7.0 only if Swagatam says so.
-  2. The play test is still owed, of 0.6.0 (or 0.7.0): controls, throw/catch/tackle animation, the close camera after the whistle. Tune from it.
-  3. Possible next: Inside right is weak (1.9 yards, loses ground on 54% of runs); points and touchdowns are above target. The computer coach does not call the 8 new plays (adding them moves the fingerprints).
-  4. Hold phase 3 (full game on screen) until the controls have been play-tested.
+  1. Ask for the play test of 0.7.0: controls, throw/catch/tackle animation, the close camera after the whistle. Tune from it.
+  2. Possible next: Inside right is weak (1.9 yards, loses ground on 54% of runs); points and touchdowns are above target. The computer coach does not call the 8 new plays (adding them moves the fingerprints).
+  3. Hold phase 3 (full game on screen) until the controls have been play-tested.
 - Still owed by Swagatam: frame rate readings (MacBook Air M2, iPhone 17) and the play test. Ask, do not block on them.
 - Ask before pushing, merging or deploying.
 - Phase 1 step 1 (starter kit, checks, CI files) is built. CI is one thin job (tests, build).

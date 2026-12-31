@@ -1,5 +1,5 @@
 # Changelog
-## 0.7.0 (not released)
+## 0.7.0 (released Dec 31)
 - **Fixed: Outside right works.** The runner now lines up behind the quarterback for this play and crosses to the right, as he already does on Outside left. It averaged 0.2 yards and lost ground on 68% of runs; now 7.0 yards and 28% (Outside left: 6.6 and 10%).
 - **Fixed: the Draw.** A wide receiver could claim a defensive lineman, leaving nobody to block that man, so the quarterback was often tackled before the handoff. The line and tight end now take the rushers, the receivers take the defensive backs, the linebacker covering the runner is fooled by the fake, and the run aims a little wider. Against man coverage: from -1.8 to 2.3 yards; against every defense: from 2.7 to 4.9. A six-man rush still stops it (-0.5).
 - `node tools/runs.mjs` shows every run play against every defense.

@@ -1,4 +1,4 @@
-# Prime Time American Football v0.7.3
+# Prime Time American Football v0.7.4
 
 ![The Prime Time American Football logo](docs/screenshots/logo.jpg)
 

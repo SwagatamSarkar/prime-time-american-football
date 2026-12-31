@@ -1,5 +1,5 @@
 # Project state
-v0.7.3, engine v0.25.0. See `HANDOFF.md` for next steps.
+v0.7.4, engine v0.25.0. See `HANDOFF.md` for next steps.
 
 ## Roadmap (phases from `docs/Plan.md`)
 | Phase | Status | Left |
@@ -27,7 +27,7 @@ v0.7.3, engine v0.25.0. See `HANDOFF.md` for next steps.
 | Live play, plays, ball | `src/play.js`, `src/plays.js`, `src/ball.js` |
 | Returns, loose balls, 22-player kicks | `src/agents.js`, `src/ending.js`, `src/specialteams.js`, `src/kicks.js` |
 | Computer coach, whole game | `src/coach.js`, `src/sim.js` |
-| Balance, run plays, and sacks with a steered rusher | `tools/balance.mjs`, `tools/runs.mjs`, `tools/rush.mjs` |
+| Balance, run plays, and sacks with a steered rusher | `tools/balance.mjs`, `tools/runs.mjs`, `tools/passes.mjs`, `tools/rush.mjs` |
 | Field, 22 players, cameras | `src/view.js`, `src/team.js`, `src/director.js`, `src/playbook.js` |
 | Players | `src/roster.js`, `src/rigfigures.js`, `src/gear.js`, `src/helmet.js`, `src/shapes.js`, `src/poses.js` |
 | Menu, sample viewer, readout, tiers | `index.html`, `src/main.js`, `src/stage.js`, `src/readout.js`, `src/device.js` |

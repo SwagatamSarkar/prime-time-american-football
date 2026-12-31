@@ -1,4 +1,11 @@
 # Changelog
+## 0.7.4
+- **Mesh is toned down.** It averaged 14.6 yards a play, and 35 against Stop the run, where nobody covered the slot receiver. That defense now puts its extra defensive back on that receiver, and the left receiver on Mesh runs a curl instead of going deep. Now 10.1 yards, and 11.6 against Stop the run; 8.3 against man coverage (was 11.3).
+- **Stop the run also gives up less to other passes** that used the slot receiver (for example Wheel, 19.0 to 11.6 yards; Slants, 15.0 to 10.9).
+- **Hitches does more against man coverage and the rush.** The hitches are run 2 yards deeper, the left receiver crosses underneath and the tight end angles inside. Against man coverage: 2.5 to 6.6 yards; against Rush the passer: 1.1 to 7.1; over all defenses: 3.6 to 6.9. Fewer passes are caught (79% to 73%).
+- `node tools/passes.mjs` shows every pass play against every defense.
+- Computer games (fingerprint baseline rewritten): every balance figure is in range on two sets of 1000 games. Points 26.2, touchdowns 3.1, punts 4.9, completions 67%.
+- Not verified: nobody has played this version; a real phone or touch screen; frame rate.
 ## 0.7.3 (released Dec 31)
 - **The computer coach calls all 8 new plays.** On offense: Keeper, Draw, Hitches, Levels, Smash and Wheel (no Draw with 2 yards or less to go). On defense: Surprise rush, mostly on third down, and Stop the run when 2 yards or less are needed. You meet these when you defend.
 - Computer games (fingerprint baseline rewritten), per team over 1000 games: every balance figure is now in range. Points 26.2 (was 27.2), touchdowns 3.1 (was 3.2), punts 4.9 (was 5.1), completions 68% (was 65%, top of the range is 69%).

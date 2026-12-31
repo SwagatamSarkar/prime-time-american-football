@@ -1,6 +1,7 @@
 // The field and its lights. View only. World metres: the ball is at the origin, +z downfield, +x the offense's left.
 import * as THREE from 'three';
 import { canvasTexture, skyTexture } from './stage.js';
+import { createStadium } from './stadium.js';
 import { YARD } from './playbook.js';
 
 const WHITE = 'rgba(240,244,238,0.9)';
@@ -22,6 +23,11 @@ function markings(f, ppy) {
       for (const hx of [0.2, f.width - 0.86]) box(hx, y + f.endZone - line / 2, 0.66, line);
     }
     x.fillStyle = WHITE; x.textAlign = 'center'; x.textBaseline = 'middle';
+    // the end zones' lettering: each reads from the field, so the far one is turned round
+    x.font = `italic 900 ${Math.round(f.endZone * ppy * 0.62)}px system-ui, sans-serif`;
+    for (const [y, turn] of [[f.endZone / 2, 0], [long - f.endZone / 2, Math.PI]]) {
+      x.save(); x.translate(w / 2, y * ppy); x.rotate(turn); x.fillText('PRIME TIME', 0, 0, w * 0.8); x.restore();
+    }
     x.font = `700 ${Math.round(f.numberHeight * ppy * 1.35)}px "Arial Narrow", "Roboto Condensed", system-ui, sans-serif`;
     for (let y = 10; y < f.length; y += 10) {
       const text = String(y <= f.length / 2 ? y : f.length - y);
@@ -47,10 +53,9 @@ function goalPosts(g, z, away, mat) {
  * The field scene. `rules` is a rule set (rules/nfl.js), `ballOn` the ball's yard line from the offense's own goal line.
  * Returns { scene, sun, bounds, dispose }.
  */
-export function createField(rules, { ballOn = 30, low = false } = {}) {
+export function createField(rules, { ballOn = 30, low = false, high = false } = {}) {
   const f = rules.field, scene = new THREE.Scene();
-  scene.background = skyTexture();
-  scene.fog = new THREE.Fog(0x8aa0bb, 90, 320);
+  scene.background = skyTexture(); // clear, with no haze
   const from = -(ballOn + f.endZone) * YARD, to = (f.length + f.endZone - ballOn) * YARD, mid = (from + to) / 2, width = f.width * YARD;
 
   // grass to well past the field, mown in five-yard bands that line up with the yard lines
@@ -76,18 +81,21 @@ export function createField(rules, { ballOn = 30, low = false } = {}) {
   ball.position.y = 0.09; ball.castShadow = true;
   scene.add(floor, painted, goalPosts(f.goal, from, -1, yellow), goalPosts(f.goal, to, 1, yellow), ball);
 
-  scene.add(new THREE.HemisphereLight(0xcfe2ff, 0x2f4a22, 1.25));
-  const sun = new THREE.DirectionalLight(0xffeccb, 2.5);
+  scene.add(new THREE.HemisphereLight(0xdcebff, 0x8a9462, 1.55));
+  const sun = new THREE.DirectionalLight(0xfff0d4, 2.6);
   sun.position.set(14, 22, -10); sun.target.position.set(0, 0, 3);
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 2;
   Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 18, bottom: -18, near: 1, far: 60 });
-  const rim = new THREE.DirectionalLight(0x9fc2ff, 1.2);
+  const rim = new THREE.DirectionalLight(0x9fc2ff, 0.8);
   rim.position.set(-8, 6, 10);
   scene.add(sun, sun.target, rim);
+  const stadium = createStadium({ from, to, width }, { low, high });
+  scene.add(stadium.group);
+  scene.onBeforeRender = (renderer, _scene, camera) => stadium.shown(camera);
 
   return {
-    scene, sun, ball, bounds: { from, to, width },
+    scene, sun, ball, bounds: { from, to, width }, cheer: stadium.cheer,
     dispose() {
       scene.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); } });
       scene.background.dispose();

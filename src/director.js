@@ -25,11 +25,12 @@ export function defenseCamera(players, aspect, fov = 30) {
   return fitCamera(points, [0, 1, -1], { yaw: Math.PI, pitch: 0.42, fov, aspect, fill: 0.88, minWidth: 30 });
 }
 
-/** The close view of the ball: the same direction as the camera over `base`, a quarter of the way out, never under 9 m. */
+/** The close view of the ball: from the same side as the camera over `base` but lower, so the stands are behind the players. */
 export function closeCamera(base, ball) {
   const d = ['x', 'y', 'z'].map((k) => base.position[k] - base.target[k]), len = Math.hypot(...d) || 1, far = Math.max(9, len * 0.25);
-  const target = [ball.x, 0.8, ball.z];
-  return { position: target.map((v, i) => v + (d[i] / len) * far), target };
+  const flat = Math.hypot(d[0], d[2]) || 1, pitch = 0.22, target = [ball.x, 1, ball.z];
+  const dir = [(d[0] / flat) * Math.cos(pitch), Math.sin(pitch), (d[2] / flat) * Math.cos(pitch)];
+  return { position: target.map((v, i) => v + dir[i] * far), target };
 }
 
 /** The high view: the whole field from over one sideline. `from` and `to` are the z of its two end lines. */

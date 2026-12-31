@@ -1,8 +1,8 @@
-# Prime Time American Football v0.7.4
+# Prime Time American Football v0.8.0
 
 ![The Prime Time American Football logo](docs/screenshots/logo.jpg)
 
-**Play it:** https://swagatamsarkar.github.io/prime-time-american-football/ (works once the site has been deployed; see [DEPLOY.md](DEPLOY.md))
+**Play it:** https://swagatamsarkar.github.io/prime-time-american-football/
 
 **American football in your browser, presented like a TV broadcast.** A stylized 3D game (Three.js + Vite) on the Prime Time engine (pinned: v0.25.0). Nothing to install, no account, nothing sent anywhere. All teams and players are fictional.
 
@@ -16,6 +16,8 @@ This is an early build: there is no full game yet.
 
 ![A pass in the guided drive: rings under the receivers show who is open](docs/screenshots/learn-pass.jpg)
 
+![The closer view after the whistle, with the crowd behind the players](docs/screenshots/tackle.jpg)
+
 ### The game in three lines
 - You get 4 tries to move the ball 10 yards. Make it and you get 4 more.
 - Reach the far end for a touchdown (6 points, then a 1-point kick). Stuck but close? Kick a field goal (3).
@@ -26,7 +28,7 @@ This is an early build: there is no full game yet.
 | ![A quarterback in helmet and shoulder pads](docs/screenshots/player.jpg) | ![The same kit from behind](docs/screenshots/player-back.jpg) |
 | Player sample, front | Player sample, back |
 
-![The whole field from the high camera](docs/screenshots/high-view.jpg)
+![The whole field and the stands from the high camera](docs/screenshots/high-view.jpg)
 
 ## Highlights
 
@@ -35,7 +37,8 @@ This is an early build: there is no full game yet.
 - **Menu:** Learn to play, Player, Field, graphics level. Quick game is marked as coming soon.
 - **Learn to play:** a guided drive from 30 yards out. Steer the runner, tap a receiver to throw, pick from your coach's suggestions or the whole playbook, kick. Or defend: pick a defense, chase, dive, switch players.
 - **Playbook:** 16 offensive plays and six defenses, each with a small diagram.
-- **Animation:** throws, catches, tackles and dives, with a closer view after the whistle.
+- **Stadium:** a two-tier bowl with a crowd that cheers completed plays, both teams on their sidelines, sponsor boards with invented names, pylons and light towers.
+- **Animation:** throws, catches, tackles and dives, with a closer, lower view after the whistle.
 - **Prompts:** keys to hold, when to cut, throw or dive, and early, late or on-time feedback.
 - **Helps for beginners:** slower defenders, blocks that hold longer, slowed time while you pass or when it is time to press, lines showing where players will run, and no penalties until you have run and passed once.
 - **Player sample:** helmet and shoulder pads, five poses, three builds, home and away kits.
@@ -80,7 +83,7 @@ npm run check      # everything, including browser checks (needs Playwright, see
 | `plays.js`, `playbook.js`, `kicks.js`, `ball.js` | play calls, formations, kicker odds, ball flight |
 | `coach.js`, `sim.js` | computer decisions and whole games |
 | `lesson.js`, `stop.js`, `cues.js`, `learn.js`, `anim.js` | the guided drives: offense, defense, prompts, the screen and controls, running poses |
-| `view.js`, `team.js`, `director.js`, `stage.js` | field, players on it, cameras, lights |
+| `view.js`, `stadium.js`, `team.js`, `director.js`, `stage.js` | field, stands and crowd, players on it, cameras, lights |
 | `gear.js`, `helmet.js`, `shapes.js`, `rigfigures.js`, `roster.js`, `poses.js` | players |
 | `actions.js`, `playview.js` | throw, catch and tackle motion; a play on screen |
 | `diagram.js` | the playbook's pictures |

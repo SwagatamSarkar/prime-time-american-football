@@ -68,7 +68,7 @@ const fieldCamera = new THREE.PerspectiveCamera(30, 1, 0.5, 600);
 
 function buildField() {
   const low = tier() === 'low';
-  field = createField(NFL, { low });
+  field = createField(NFL, { low, high: tier() === 'high' });
   teams = createTeams(field.scene, shop, { sculpted: !low });
   teams.setLod(state.full ? lodFor(tier()) : 1);
   field.sun.castShadow = !low;
@@ -85,8 +85,6 @@ function frameField() {
   fieldCamera.position.set(...at.position);
   fieldCamera.lookAt(...at.target);
   fieldCamera.updateProjectionMatrix();
-  // the fog starts past the far end of what the camera is framing
-  field.scene.fog.near = at.distance + 40; field.scene.fog.far = at.distance + 260;
 }
 
 function applyTier() {
@@ -102,7 +100,7 @@ function applyTier() {
 
 /** Build what the screen on show needs. */
 function enter() {
-  if (state.screen === 'learn') { if (!learn) learn = createLearn({ dom: renderer.domElement, shop, low: tier() === 'low', lod: lodFor(tier()) }); learn.resize(); return; }
+  if (state.screen === 'learn') { if (!learn) learn = createLearn({ dom: renderer.domElement, shop, low: tier() === 'low', high: tier() === 'high', lod: lodFor(tier()) }); learn.resize(); return; }
   if (state.screen === 'field' || state.screen === 'home') { if (!field) buildField(); frameField(); } else if (!player) { build(); frameCamera(); }
 }
 

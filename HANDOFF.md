@@ -4,9 +4,9 @@
 - v0.7.1 is merged into `main` and deployed (Dec 31, on Swagatam's word): inside runs fixed, run defense stronger.
 - v0.7.2 is merged into `main` and deployed (Dec 31, on Swagatam's word): the Keeper has a fake and gains about 4.5 yards.
 - v0.7.3 is merged into `main` and deployed (Dec 31, on Swagatam's word): the computer coach calls all 8 new plays (`CHANGELOG.md`).
-- v0.7.4 is merged into `main`, not deployed: Mesh toned down, Hitches helped (`CHANGELOG.md`).
+- v0.7.4 is merged into `main` and deployed (Dec 31, on Swagatam's word): Mesh toned down, Hitches helped (`CHANGELOG.md`).
 - Next session:
-  1. Ask for the play test (not done yet as of Dec 31; 0.7.3 is live): runs, controls, throw/catch/tackle animation, the close camera after the whistle. Tune from it.
+  1. Ask for the play test (not done yet as of Dec 31; 0.7.4 is live): runs, controls, throw/catch/tackle animation, the close camera after the whistle. Tune from it.
   2. Possible tuning, seen in `node tools/passes.mjs` (not changed): Dig gains almost nothing against the six-man rush (0.1 yards) and is caught 31% of the time.
   3. Hold phase 3 (full game on screen) until the controls have been play-tested.
 - Still owed by Swagatam: frame rate readings (MacBook Air M2, iPhone 17) and the play test. Ask, do not block on them.

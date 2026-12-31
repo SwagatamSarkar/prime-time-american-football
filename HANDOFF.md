@@ -5,7 +5,7 @@
 - v0.7.2 is merged into `main` and deployed (Dec 31, on Swagatam's word): the Keeper has a fake and gains about 4.5 yards.
 - v0.7.3 is merged into `main` and deployed (Dec 31, on Swagatam's word): the computer coach calls all 8 new plays (`CHANGELOG.md`).
 - v0.7.4 is merged into `main` and deployed (Dec 31, on Swagatam's word): Mesh toned down, Hitches helped (`CHANGELOG.md`).
-- v0.8.0 (visual pass: stadium, crowd, blue sky, lower close view; lighting, crowd motion, boards and towers adapted from the baseball game) was done on Swagatam's request before the play test. Not deployed until Swagatam says so (live is 0.7.4 until then).
+- v0.8.0 (visual pass: stadium, crowd, blue sky, lower close view; lighting, crowd motion, boards and towers adapted from the baseball game) was done on Swagatam's request before the play test. Merged into `main`; not deployed until Swagatam says so (live is 0.7.4 until then).
 - Next session:
   1. Ask for the play test (not done yet as of Dec 31): the look of the stadium, frame rate with it, runs, controls, throw/catch/tackle animation, the close camera after the whistle. Tune from it.
   2. Possible tuning, seen in `node tools/passes.mjs` (not changed): Dig gains almost nothing against the six-man rush (0.1 yards) and is caught 31% of the time.

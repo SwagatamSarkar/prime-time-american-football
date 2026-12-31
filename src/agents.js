@@ -9,7 +9,7 @@ export const DIVE = { time: 0.35, reach: 1.9, burst: 1.3, miss: 1 };
 
 /** The dials the balance tool is tuned with (`node tools/balance.mjs`). */
 export const TUNE = {
-  passShed: 0.5, runShed: 0.36, // how often a rusher or run defender gets free, per second
+  passShed: 0.5, runShed: 0.51, // how often a rusher or run defender gets free, per second
   tackle: 0.85, fumble: 0.019,
   depthValue: 0.049, needOpen: 2.5, readAt: 1.98, // the passer's patience and taste for depth
   breakDelay: 0.17, pick: 0.1, catch: 0.94, spread: 0.1,

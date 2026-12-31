@@ -1,4 +1,10 @@
 # Changelog
+## 0.7.1 (released Dec 31)
+- **Fixed: inside runs against a rush.** Blockers chose in turn, so the last lineman could be left with a linebacker on the far side and never reach that man. On runs up the middle (inside runs, Keeper, Draw) the closest blocker and defender now pair off first.
+- **Fixed: Inside right.** The runner now lines up on the quarterback's left and crosses over, as he does on the other side for Inside left. It went from 2.0 to 3.3 yards, and lost ground on 36% of runs instead of 54%. Inside left: from 3.2 to 3.8 yards, and 27% instead of 45%.
+- **Run defense is stronger** (`runShed` 0.36 to 0.51), so that the fixes do not make computer games too high-scoring. This shortens other runs: Outside left 6.6 to 5.2 yards, Outside right 7.0 to 5.0, Draw 4.9 to 3.6, Keeper 2.8 to 1.7.
+- Computer games (fingerprint baseline rewritten), per team: yards a run 4.1 (was 4.8), points 27.0 (was 28.9), touchdowns 3.2 (was 3.5), punts 5.1. Points, touchdowns and punts are each barely above target.
+- Not verified: nobody has played this version; a real phone or touch screen; frame rate.
 ## 0.7.0 (released Dec 31)
 - **Fixed: Outside right works.** The runner now lines up behind the quarterback for this play and crosses to the right, as he already does on Outside left. It averaged 0.2 yards and lost ground on 68% of runs; now 7.0 yards and 28% (Outside left: 6.6 and 10%).
 - **Fixed: the Draw.** A wide receiver could claim a defensive lineman, leaving nobody to block that man, so the quarterback was often tackled before the handoff. The line and tight end now take the rushers, the receivers take the defensive backs, the linebacker covering the runner is fooled by the fake, and the run aims a little wider. Against man coverage: from -1.8 to 2.3 yards; against every defense: from 2.7 to 4.9. A six-man rush still stops it (-0.5).

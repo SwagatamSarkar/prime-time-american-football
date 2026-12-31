@@ -1,12 +1,13 @@
-# Handoff (Dec 31, 2026, v0.7.4)
+# Handoff (Dec 31, 2026, v0.8.0)
 ## State
 - v0.7.0 is merged into `main` and deployed (Dec 31, on Swagatam's word): Outside right and the Draw fixed (`CHANGELOG.md`).
 - v0.7.1 is merged into `main` and deployed (Dec 31, on Swagatam's word): inside runs fixed, run defense stronger.
 - v0.7.2 is merged into `main` and deployed (Dec 31, on Swagatam's word): the Keeper has a fake and gains about 4.5 yards.
 - v0.7.3 is merged into `main` and deployed (Dec 31, on Swagatam's word): the computer coach calls all 8 new plays (`CHANGELOG.md`).
 - v0.7.4 is merged into `main` and deployed (Dec 31, on Swagatam's word): Mesh toned down, Hitches helped (`CHANGELOG.md`).
+- v0.8.0 (visual pass: stadium, crowd, blue sky, lower close view) was done on Swagatam's request before the play test. Not deployed until Swagatam says so (live is 0.7.4 until then).
 - Next session:
-  1. Ask for the play test (not done yet as of Dec 31; 0.7.4 is live): runs, controls, throw/catch/tackle animation, the close camera after the whistle. Tune from it.
+  1. Ask for the play test (not done yet as of Dec 31): the look of the stadium, frame rate with it, runs, controls, throw/catch/tackle animation, the close camera after the whistle. Tune from it.
   2. Possible tuning, seen in `node tools/passes.mjs` (not changed): Dig gains almost nothing against the six-man rush (0.1 yards) and is caught 31% of the time.
   3. Hold phase 3 (full game on screen) until the controls have been play-tested.
 - Still owed by Swagatam: frame rate readings (MacBook Air M2, iPhone 17) and the play test. Ask, do not block on them.
@@ -24,6 +25,7 @@
 - The 2026 NFL rule book was used to check rules; it is not in the repo and must not be.
 
 ## Next
+- Visual ideas not done: a crowd that reacts, a lower play camera to show more stadium (changes how a play reads, so after the play test).
 - Compare the readings with the targets (60 fps laptop, steady 30 fps phone). If the phone misses: fewer figure meshes on Low (engine change, ask first).
 ## Carry forward
 - Counted on software rendering, field view: Standard 486 draw calls and 2.18M triangles (464 and 1.34M at `setLod(1)`), Low 256 and 0.40M. These include shadow passes on Standard. Frame rate is unmeasured.

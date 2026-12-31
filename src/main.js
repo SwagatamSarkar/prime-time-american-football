@@ -85,8 +85,6 @@ function frameField() {
   fieldCamera.position.set(...at.position);
   fieldCamera.lookAt(...at.target);
   fieldCamera.updateProjectionMatrix();
-  // the fog starts past the far end of what the camera is framing
-  field.scene.fog.near = at.distance + 40; field.scene.fog.far = at.distance + 260;
 }
 
 function applyTier() {

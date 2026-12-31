@@ -1,4 +1,12 @@
 # Changelog
+## 0.8.0 (Dec 31)
+- **A stadium.** A two-tier bowl with a seated crowd, both teams standing along their sidelines behind benches, banners on the front wall, a video board and light towers. Stands between the camera and the field are hidden.
+- **Field:** lettering in both end zones and orange markers at their corners.
+- **Sky:** clear blue, and the distance haze is gone.
+- **Closer view after the whistle** is lower, so the crowd is behind the players. The play camera is unchanged.
+- Cost, counted on a Mac GPU on the field screen: Standard 517 draw calls and 2.80M triangles (was 486 and 2.18M); Low 284 and 0.58M (was 256 and 0.40M). Low has a thinner crowd of boxes.
+- Seen only in still pictures: the video board and the light towers are above the frame in the cameras checked.
+- Not verified: frame rate; a real phone or touch screen; the crowd in motion; nobody has played this version.
 ## 0.7.4 (released Dec 31)
 - **Mesh is toned down.** It averaged 14.6 yards a play, and 35 against Stop the run, where nobody covered the slot receiver. That defense now puts its extra defensive back on that receiver, and the left receiver on Mesh runs a curl instead of going deep. Now 10.1 yards, and 11.6 against Stop the run; 8.3 against man coverage (was 11.3).
 - **Stop the run also gives up less to other passes** that used the slot receiver (for example Wheel, 19.0 to 11.6 yards; Slants, 15.0 to 10.9).

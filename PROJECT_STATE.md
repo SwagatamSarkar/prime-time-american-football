@@ -1,5 +1,5 @@
 # Project state
-v0.7.4, engine v0.25.0. See `HANDOFF.md` for next steps.
+v0.8.0, engine v0.25.0. See `HANDOFF.md` for next steps.
 
 ## Roadmap (phases from `docs/Plan.md`)
 | Phase | Status | Left |
@@ -7,7 +7,7 @@ v0.7.4, engine v0.25.0. See `HANDOFF.md` for next steps.
 | 1. Figures, field, frame rate | Built; gate open | Frame rate readings from the MacBook Air M2 and iPhone 17 |
 | 2. One playable drive | Guided offense and defense, with prompts | Swagatam's feel test |
 | 3. Full game | Rules and computer play built, not on screen; tutorial started | A full game on screen, rules guide, practice |
-| 4. Broadcast | Not started | Stadiums, crowd, score bug, replays, sound, win probability |
+| 4. Broadcast | First stadium and crowd | More stadiums, crowd reactions, score bug, replays, sound, win probability |
 | 5. Release | Not started | Review, fixes, public release, portal build |
 | 6. Season | Not started | |
 | 7. College football | Not started | |
@@ -28,6 +28,7 @@ v0.7.4, engine v0.25.0. See `HANDOFF.md` for next steps.
 | Returns, loose balls, 22-player kicks | `src/agents.js`, `src/ending.js`, `src/specialteams.js`, `src/kicks.js` |
 | Computer coach, whole game | `src/coach.js`, `src/sim.js` |
 | Balance, run plays, and sacks with a steered rusher | `tools/balance.mjs`, `tools/runs.mjs`, `tools/passes.mjs`, `tools/rush.mjs` |
+| Stadium, crowd, sidelines | `src/stadium.js` |
 | Field, 22 players, cameras | `src/view.js`, `src/team.js`, `src/director.js`, `src/playbook.js` |
 | Players | `src/roster.js`, `src/rigfigures.js`, `src/gear.js`, `src/helmet.js`, `src/shapes.js`, `src/poses.js` |
 | Menu, sample viewer, readout, tiers | `index.html`, `src/main.js`, `src/stage.js`, `src/readout.js`, `src/device.js` |
@@ -35,7 +36,8 @@ v0.7.4, engine v0.25.0. See `HANDOFF.md` for next steps.
 ## Known limits
 - The guided drive has no clock, no opposing drive and no punts.
 - Kicks reuse the scrimmage players' numbers and builds.
-- Balance: points (27.0 a team), touchdowns (3.2) and punts (5.1) are barely above targets quoted from memory.
+- Balance: every figure is inside targets quoted from memory.
+- The crowd does not move or react. The play camera shows only a strip of the stands.
 
 ## Never verified
-A real GPU, a real phone, frame rate, touch on a real screen, Safari, Firefox, the CI and Pages workflows. No person has played the guided drive yet. The intro sound has not been listened to.
+A real GPU, a real phone, frame rate, touch on a real screen, Safari, Firefox. No person has played the guided drive yet. The intro sound has not been listened to.

@@ -349,7 +349,6 @@ export function createLearn({ dom, shop, low, lod, seed = 1 }) {
     const aspect = innerWidth / innerHeight, at = (defending() ? defenseCamera : playCamera)(teams.players.map((p) => p.at), aspect, camera.fov);
     base.position.set(...at.position); base.target.set(...at.target);
     camera.aspect = aspect; camera.updateProjectionMatrix();
-    field.scene.fog.near = at.distance + 40; field.scene.fog.far = at.distance + 260;
   }
 
   say('Learn to play', `${INTRO.join(' ')} Or play defense and stop them doing it.`, [{ id: 'start', label: 'Play offense' }, { id: 'defend', label: 'Play defense' }]);

@@ -1,6 +1,7 @@
 // The field and its lights. View only. World metres: the ball is at the origin, +z downfield, +x the offense's left.
 import * as THREE from 'three';
-import { canvasTexture, skyTexture } from './stage.js';
+import { canvasTexture } from './stage.js';
+import { createStadium } from './stadium.js';
 import { YARD } from './playbook.js';
 
 const WHITE = 'rgba(240,244,238,0.9)';
@@ -22,6 +23,11 @@ function markings(f, ppy) {
       for (const hx of [0.2, f.width - 0.86]) box(hx, y + f.endZone - line / 2, 0.66, line);
     }
     x.fillStyle = WHITE; x.textAlign = 'center'; x.textBaseline = 'middle';
+    // the end zones' lettering: each reads from the field, so the far one is turned round
+    x.font = `italic 900 ${Math.round(f.endZone * ppy * 0.62)}px system-ui, sans-serif`;
+    for (const [y, turn] of [[f.endZone / 2, 0], [long - f.endZone / 2, Math.PI]]) {
+      x.save(); x.translate(w / 2, y * ppy); x.rotate(turn); x.fillText('PRIME TIME', 0, 0, w * 0.8); x.restore();
+    }
     x.font = `700 ${Math.round(f.numberHeight * ppy * 1.35)}px "Arial Narrow", "Roboto Condensed", system-ui, sans-serif`;
     for (let y = 10; y < f.length; y += 10) {
       const text = String(y <= f.length / 2 ? y : f.length - y);
@@ -49,8 +55,12 @@ function goalPosts(g, z, away, mat) {
  */
 export function createField(rules, { ballOn = 30, low = false } = {}) {
   const f = rules.field, scene = new THREE.Scene();
-  scene.background = skyTexture();
-  scene.fog = new THREE.Fog(0x8aa0bb, 90, 320);
+  // a clear blue sky and no haze
+  scene.background = canvasTexture(4, 512, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#2f78d8'); g.addColorStop(0.6, '#9fd0ff'); g.addColorStop(1, '#cfe8ff');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+  });
   const from = -(ballOn + f.endZone) * YARD, to = (f.length + f.endZone - ballOn) * YARD, mid = (from + to) / 2, width = f.width * YARD;
 
   // grass to well past the field, mown in five-yard bands that line up with the yard lines
@@ -85,6 +95,9 @@ export function createField(rules, { ballOn = 30, low = false } = {}) {
   const rim = new THREE.DirectionalLight(0x9fc2ff, 1.2);
   rim.position.set(-8, 6, 10);
   scene.add(sun, sun.target, rim);
+  const stadium = createStadium({ from, to, width }, { low });
+  scene.add(stadium.group);
+  scene.onBeforeRender = (renderer, _scene, camera) => stadium.shown(camera);
 
   return {
     scene, sun, ball, bounds: { from, to, width },

@@ -41,20 +41,20 @@ export function menu(L) {
   if (s.phase === 'try') return { text: 'Kick it between the posts for 1 more point.', choices: [pick('pat', 'Kick the extra point')] };
   if (!L.learned.run) return { text: 'First, a run. Your quarterback hands the ball to a runner, and you steer him.', choices: [pick('run', 'Run the ball')] };
   if (!L.learned.pass) return { text: 'Now a pass. After the snap, tap a player with a green ring to throw to him.', choices: [pick('pass', 'Throw a pass')] };
-  const choices = [pick('run', 'Safe run'), pick('pass', 'Short pass'), pick('long', 'Long pass (risky)')];
-  if (s.down < 4) return { text: 'Your coach suggests three plays. Pick one.', choices };
+  const choices = [pick('run', 'Safe run'), pick('pass', 'Short pass'), pick('long', 'Long pass (risky)'), pick('book', 'All plays')];
+  if (s.down < 4) return { text: 'Your coach suggests three plays. Pick one, or open the playbook.', choices };
   if (100 - s.ballOn <= 35) return { text: 'Last try. Kick for 3 points, or go for it: fail and the other team gets the ball.', choices: [pick('kick', 'Kick for 3'), ...choices] };
   return { text: 'Last try. Fail and the other team gets the ball.', choices };
 }
 
 const PLAYS = { run: ['insideLeft', 'insideRight'], pass: ['slants', 'sticks'], long: ['verticals', 'flood'] };
 
-/** Set up the chosen play. It does not move until it is stepped. */
+/** Set up the chosen play, a suggestion or one from the playbook. It does not move until it is stepped. */
 export function begin(L, id) {
   const rnd = forkRng(L.seed, `lesson:${L.n++}`);
   L.choice = id;
   if (id === 'pat' || id === 'kick') return createKick({ kind: 'fieldgoal', ballOn: id === 'pat' ? NFL.game.patSnap : L.state.ballOn, teams: L.teams, rnd, pat: id === 'pat', fouls: false });
-  const names = PLAYS[id];
+  const names = PLAYS[id] ?? [id];
   // penalties start once both basics are learned
   const p = createPlay({ offense: names[Math.floor(rnd() * names.length)], defense: rnd() < 0.6 ? 'zone' : 'man', ballOn: L.state.ballOn, teams: L.teams, rnd, fouls: L.learned.run && L.learned.pass });
   for (const a of p.d) a.top *= EASY.speed;

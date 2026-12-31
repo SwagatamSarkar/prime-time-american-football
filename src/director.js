@@ -25,6 +25,13 @@ export function defenseCamera(players, aspect, fov = 30) {
   return fitCamera(points, [0, 1, -1], { yaw: Math.PI, pitch: 0.42, fov, aspect, fill: 0.88, minWidth: 30 });
 }
 
+/** The close view of the ball: the same direction as the camera over `base`, a quarter of the way out, never under 9 m. */
+export function closeCamera(base, ball) {
+  const d = ['x', 'y', 'z'].map((k) => base.position[k] - base.target[k]), len = Math.hypot(...d) || 1, far = Math.max(9, len * 0.25);
+  const target = [ball.x, 0.8, ball.z];
+  return { position: target.map((v, i) => v + (d[i] / len) * far), target };
+}
+
 /** The high view: the whole field from over one sideline. `from` and `to` are the z of its two end lines. */
 export function highCamera({ from, to, width }, aspect, fov = 30) {
   const points = [-width / 2, width / 2].flatMap((x) => [[x, 0, from], [x, 0, to]]);

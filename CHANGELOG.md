@@ -1,4 +1,11 @@
 # Changelog
+## 0.6.0 (released Dec 31)
+- **Fixed: rushing the passer yourself no longer sacks him almost every time.** With the linebacker you start with, sacks fell from 95 to 97% of passes (against man or zone) to about 15%, against 6% with nobody steering. A blocker now sees you coming and gets in your way, blockers stay between you and the passer, and you cannot run through them at full speed. Measured with `node tools/rush.mjs`. Computer-against-computer games are unchanged.
+- **Animation:** the throw has a windup, release and follow-through, and the passer turns to the target; receivers and nearby defenders reach for the ball; a tackle falls the way the hit came, with the tackler wrapping up; a pass nobody holds drops and bounces instead of jumping back to the snap. The ball stays in the hands of the man who has it.
+- The camera moves in after the whistle to show how the play ended.
+- **Playbook:** "All plays" (and "All defenses") shows every call with a small diagram. New: Keeper, Draw, Hitches, Levels, Smash, Wheel; Stop the run and Surprise rush. The computer coach does not call the new ones yet.
+- Known: Outside right averages under 1 yard (as before this version); the Draw loses yards against man coverage and a rush.
+- Not verified: a real phone or touch screen; nobody has played this version; the animation in motion (checked as still pictures); interception and fumble returns with the new animation; frame rate.
 ## 0.5.0 (live Dec 31)
 - "Learn to play" now has **defense**: pick a coverage, steer one defender, dive to tackle, switch players (Q, the button, or tap a teammate).
 - Prompts while you play: the arrow keys to hold, when to cut, numbers over receivers with "Throw now", a flashing Dive, and a line saying whether you were early, late or on time. Time slows when it is time to press.

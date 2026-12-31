@@ -53,6 +53,23 @@
   .tag { position: fixed; transform: translate(-50%, -100%); min-width: 26px; padding: 1px 7px; border-radius: 7px; background: rgba(8, 16, 30, 0.85); border: 2px solid #fff; text-align: center; font-weight: 800; pointer-events: none; }
   .tag.best { border-color: #ffd21f; background: #d9a21b; color: #14161a; animation: beat .45s ease-in-out infinite alternate; }
   @keyframes beat { to { scale: 1.12; } }
+  /* the playbook: every play with its picture */
+  #book { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; gap: 6px; background: rgba(8, 16, 30, 0.95); padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+  #bookTabs { display: flex; gap: 8px; justify-content: center; }
+  #bookPlays { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 6px; width: 100%; max-width: 900px; max-height: 480px; margin: auto; }
+  #bookPlays:has(.play:nth-child(6):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #book .play { display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 0; padding: 4px; overflow: hidden; }
+  .play svg { flex: 1; min-height: 0; width: 100%; fill: none; stroke-linejoin: round; }
+  .play b { font-size: clamp(12px, 3.4vh, 16px); line-height: 1.15; }
+  .play span { font-size: clamp(10px, 2.8vh, 13px); line-height: 1.15; opacity: .8; }
+  .play .los { stroke: #3f8cff; stroke-width: .8; }
+  .play .go { stroke: #dfe8f5; stroke-width: 1; }
+  .play .cover { stroke: #dfe8f5; stroke-width: .8; stroke-dasharray: 2 2; }
+  .play .area { fill: rgba(63, 140, 255, 0.28); }
+  .play .ball { stroke: #ffd21f; stroke-width: 1.4; }
+  .play circle.me { fill: #3f8cff; }
+  .play circle.ball { fill: #ffd21f; stroke: none; }
+  .play circle.them { fill: #e0565b; }
   #choices button.now { background: #ffd21f; border-color: #fff; color: #14161a; animation: beat .4s ease-in-out infinite alternate; }
   #readout { white-space: pre; font: 12px/1.4 ui-monospace, Menlo, monospace; background: rgba(8, 16, 30, 0.78); border-radius: 8px; padding: 6px 9px; }
   #rotate { position: fixed; inset: 0; z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #0b1626; text-align: center; padding: 24px; }
@@ -75,6 +92,7 @@
     <p class="small" id="version"></p>
   </div>
   <div id="learn" hidden>
+    <div id="book" hidden><div id="bookTabs"></div><div id="bookPlays"></div></div>
     <div class="head"><button id="learnBack">Menu</button><div class="panel"><strong id="situation"></strong><p id="coach" aria-live="polite"></p></div></div>
     <div class="row" id="choices"></div>
     <p id="cue" aria-live="polite"></p><p id="feedback" aria-live="polite"></p><div id="tags"></div>

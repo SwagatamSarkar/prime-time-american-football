@@ -34,7 +34,7 @@ export function createPlay({ offense, defense, ballOn = 25, teams, rnd, fouls = 
   for (const [i, name] of Object.entries(O.routes ?? {})) o[i].route = route(name, o[i].home[0]).map(([dx, dz]) => [o[i].home[0] + dx, o[i].home[1] + dz]);
   return {
     kind: 'scrimmage', O, D, rnd, ballOn, o, d, men, fouls, foul: null, t: 0, done: null, loose: null, returning: false,
-    carrier: null, holder: o[0], air: null, handoff: O.type === 'run' ? 0.55 : null,
+    carrier: null, holder: o[0], air: null, handoff: O.type === 'run' ? O.handoff ?? 0.55 : null,
     reaction: 0.3 + rnd() * 0.25, readAt: 1.5 + rnd() * 0.5,
   };
 }
@@ -56,22 +56,34 @@ function runRoute(a, dt) {
   steer(a, ...a.route[a.way], dt, { ease: a.way === a.route.length - 1 });
 }
 
+/** A person coming at the passer from outside the called rush, while the ball is still in the passer's hand. */
+const extraRusher = (p) => (p.O.type === 'pass' && !p.passed && !p.carrier ? p.d.find((x) => x.fighting && !p.D.rush.includes(x.i) && x.down <= 0 && x.z < TUNE.seeRush) : null);
+
 /** Each blocker takes one man: the rusher or nearest threat that nobody else has. */
 function pickBlocks(p) {
   const taken = new Set(p.o.map((a) => a.engaged).filter(Boolean));
+  const extra = extraRusher(p);
+  if (extra) taken.add(extra);
+  p.picking = null;
+  const busy = new Set(); // blockers who found a man this step
   for (const a of p.o) {
     if (!p.O.block.includes(a.i) || a.engaged || a.down > 0) continue;
     let best = null, score = Infinity;
     for (const x of p.d) {
       if (taken.has(x) || x.blocker || x.down > 0) continue;
-      // a steered man who comes at the passer is a rusher too, whatever the call said
-      const rushes = p.D.rush.includes(x.i) || (x.fighting && x.z < 2);
+      const rushes = p.D.rush.includes(x.i);
       if (p.O.type === 'pass' && !rushes) continue;
       const s = dist(a, x) + Math.abs(a.x - x.x) * 1.2 - (rushes ? 1.5 : 0);
       if (s < score && dist(a, x) < 9) { score = s; best = x; }
     }
     if (!best) continue;
-    a.target = best; taken.add(best);
+    a.target = best; taken.add(best); busy.add(a);
+  }
+  // the line has its men; whoever is left over gets in the way of the extra one
+  if (extra && !extra.blocker) {
+    const qb = p.o[0], mid = { x: (extra.x + qb.x) / 2, z: (extra.z + qb.z) / 2 };
+    const a = nearest(p.o.filter((m) => p.O.block.includes(m.i) && !m.engaged && !busy.has(m)), mid);
+    if (a) { a.target = extra; p.picking = a; }
   }
 }
 
@@ -86,8 +98,11 @@ function moveOffense(p, dt, input) {
       const x = a.target;
       if (x && !x.blocker && x.down <= 0) {
         if (dist(a, x) < REACH) { lock(a, x); continue; }
+        // against a person, the blocker stays on the line from the passer to him, where going round costs the most
+        if (p.O.type === 'pass' && x.fighting) { // The spare man goes out to meet an extra rusher.
+          const d = dist(x, qb) || 1, stand = a === p.picking ? d - Math.min(1.5, d / 2) : Math.min(TUNE.guard, d - 0.6); steer(a, qb.x + ((x.x - qb.x) / d) * stand, qb.z + ((x.z - qb.z) / d) * stand, dt); continue; }
         // pass sets drop back and meet the rusher; run blockers go to him
-        if (p.O.type === 'pass') steer(a, (x.x + qb.x * 0.5) / 1.5, (x.z + qb.z) / 2, dt, { speed: a.top * 0.75 });
+        if (p.O.type === 'pass' || (p.O.draw && !p.carrier)) steer(a, (x.x + qb.x * 0.5) / 1.5, (x.z + qb.z) / 2, dt, { speed: a.top * 0.75 });
         else chase(a, x, dt);
       } else steer(a, a.x, p.carrier ? p.carrier.z + 4 : a.home[1], dt, { speed: a.top * 0.5 });
       continue;
@@ -100,8 +115,9 @@ function moveOffense(p, dt, input) {
       // drop back to seven yards, sliding away from the nearest rusher
       const x = nearest(p.d.filter((m) => !m.blocker && p.D.rush.includes(m.i)), qb);
       const away = x && dist(x, qb) < 3.5 ? Math.sign(qb.x - x.x) * 2 : 0;
-      steer(qb, qb.home[0] + away, p.O.type === 'run' ? qb.home[1] : -7, dt, { speed: 4.5, ease: true });
-    } else if (p.O.type === 'run' && a.i === p.O.carrier) steer(a, qb.x, qb.z + 0.3, dt, { speed: a.top * 0.7 });
+      steer(qb, qb.home[0] + away, p.O.type === 'run' && !p.O.draw ? qb.home[1] : -7, dt, { speed: 4.5, ease: true });
+    } else if (p.O.draw && a.i === p.O.carrier) steer(a, ...a.home, dt, { ease: true }); // he waits for the fake
+    else if (p.O.type === 'run' && a.i === p.O.carrier) steer(a, qb.x, qb.z + 0.3, dt, { speed: a.top * 0.7 });
     else steer(a, a.x, a.z, dt);
   }
 }
@@ -126,7 +142,9 @@ function steerControlled(p, x, dt, input) {
   }
   if (x.dive > 0) return true;
   if (!input.move) return false;
-  steer(x, x.x + input.move[0] * 10, x.z + input.move[1] * 10, dt);
+  // there is no running through a blocker's body: it costs most of his speed
+  const crowded = p.kind === 'scrimmage' && p.o.some((a) => a.down <= 0 && p.O.block.includes(a.i) && dist(a, x) < TUNE.body);
+  steer(x, x.x + input.move[0] * 10, x.z + input.move[1] * 10, dt, { speed: x.top * (crowded ? TUNE.squeeze : 1) });
   return true;
 }
 

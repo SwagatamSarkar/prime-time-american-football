@@ -6,6 +6,7 @@ import { OFFENSE_PLAYS, DEFENSE_PLAYS } from '../src/plays.js';
 import { teamRatings, playGame } from '../src/sim.js';
 import { intercept, ballAt, flight } from '../src/ball.js';
 import { measure, TARGETS } from '../tools/balance.mjs';
+import { sackRate, MEN } from '../tools/rush.mjs';
 
 const T = teamRatings(1, 0), U = teamRatings(1, 1), teams = { offense: T.offense, defense: U.defense };
 const setup = (offense, defense, seed = 1, ballOn = 25) => ({ offense, defense, ballOn, teams, rnd: forkRng(seed, `${offense}:${defense}`) });
@@ -69,4 +70,12 @@ test('balance stays near its targets over 60 games (wide limits, to catch a brok
     const slack = k === 'unfinished games' ? 0 : Math.max((hi - lo) * 0.75, hi * 0.35);
     assert.ok(got[k] >= lo - slack && got[k] <= hi + slack, `${k}: ${got[k].toFixed(2)} (target ${lo} to ${hi})`);
   }
+});
+test('rushing the passer yourself helps, but does not sack him most of the time', () => {
+  const none = sackRate({ n: 200 });
+  for (const control of Object.values(MEN)) for (const way of ['straight', 'around']) {
+    const got = sackRate({ control, way, n: 200 });
+    assert.ok(got <= 0.3, `slot ${control} ${way}: ${got}`);
+  }
+  assert.ok(sackRate({ control: 4, n: 200 }) > none);
 });

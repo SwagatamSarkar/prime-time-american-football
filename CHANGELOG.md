@@ -1,4 +1,10 @@
 # Changelog
+## 0.7.0 (released Dec 31)
+- **Fixed: Outside right works.** The runner now lines up behind the quarterback for this play and crosses to the right, as he already does on Outside left. It averaged 0.2 yards and lost ground on 68% of runs; now 7.0 yards and 28% (Outside left: 6.6 and 10%).
+- **Fixed: the Draw.** A wide receiver could claim a defensive lineman, leaving nobody to block that man, so the quarterback was often tackled before the handoff. The line and tight end now take the rushers, the receivers take the defensive backs, the linebacker covering the runner is fooled by the fake, and the run aims a little wider. Against man coverage: from -1.8 to 2.3 yards; against every defense: from 2.7 to 4.9. A six-man rush still stops it (-0.5).
+- `node tools/runs.mjs` shows every run play against every defense.
+- Computer games moved with this (fingerprint baseline rewritten), because the coach calls Outside right. Runs now average 4.8 yards (was 3.6, target 3.8 to 4.9); points rose from 26.9 to 28.9 and touchdowns from 3.2 to 3.5 a team, both now above target.
+- Not verified: nobody has played this version; a real phone or touch screen; frame rate.
 ## 0.6.0 (released Dec 31)
 - **Fixed: rushing the passer yourself no longer sacks him almost every time.** With the linebacker you start with, sacks fell from 95 to 97% of passes (against man or zone) to about 15%, against 6% with nobody steering. A blocker now sees you coming and gets in your way, blockers stay between you and the passer, and you cannot run through them at full speed. Measured with `node tools/rush.mjs`. Computer-against-computer games are unchanged.
 - **Animation:** the throw has a windup, release and follow-through, and the passer turns to the target; receivers and nearby defenders reach for the ball; a tackle falls the way the hit came, with the tackler wrapping up; a pass nobody holds drops and bounces instead of jumping back to the snap. The ball stays in the hands of the man who has it.

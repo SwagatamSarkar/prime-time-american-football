@@ -1,5 +1,5 @@
 # Project state
-v0.6.0, engine v0.25.0. See `HANDOFF.md` for next steps.
+v0.7.0, engine v0.25.0. See `HANDOFF.md` for next steps.
 
 ## Roadmap (phases from `docs/Plan.md`)
 | Phase | Status | Left |
@@ -27,7 +27,7 @@ v0.6.0, engine v0.25.0. See `HANDOFF.md` for next steps.
 | Live play, plays, ball | `src/play.js`, `src/plays.js`, `src/ball.js` |
 | Returns, loose balls, 22-player kicks | `src/agents.js`, `src/ending.js`, `src/specialteams.js`, `src/kicks.js` |
 | Computer coach, whole game | `src/coach.js`, `src/sim.js` |
-| Balance, and sacks with a steered rusher | `tools/balance.mjs`, `tools/rush.mjs` |
+| Balance, run plays, and sacks with a steered rusher | `tools/balance.mjs`, `tools/runs.mjs`, `tools/rush.mjs` |
 | Field, 22 players, cameras | `src/view.js`, `src/team.js`, `src/director.js`, `src/playbook.js` |
 | Players | `src/roster.js`, `src/rigfigures.js`, `src/gear.js`, `src/helmet.js`, `src/shapes.js`, `src/poses.js` |
 | Menu, sample viewer, readout, tiers | `index.html`, `src/main.js`, `src/stage.js`, `src/readout.js`, `src/device.js` |
@@ -35,7 +35,7 @@ v0.6.0, engine v0.25.0. See `HANDOFF.md` for next steps.
 ## Known limits
 - The guided drive has no clock, no opposing drive and no punts.
 - Kicks reuse the scrimmage players' numbers and builds.
-- Balance: runs average about 3.6 yards and punts about 5.4 a team, outside targets quoted from memory.
+- Balance: points (about 29 a team), touchdowns (3.5) and punts (just over 5) are above targets quoted from memory.
 
 ## Never verified
 A real GPU, a real phone, frame rate, touch on a real screen, Safari, Firefox, the CI and Pages workflows. No person has played the guided drive yet. The intro sound has not been listened to.

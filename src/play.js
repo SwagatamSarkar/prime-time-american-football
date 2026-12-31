@@ -31,6 +31,7 @@ export function createPlay({ offense, defense, ballOn = 25, teams, rnd, fouls = 
   };
   const men = [...FORMATIONS.offense.slots.map((s, i) => agent('offense', s, i)), ...FORMATIONS.defense.slots.map((s, i) => agent('defense', s, i))];
   const o = men.slice(0, 11), d = men.slice(11);
+  for (const [i, [x, z]] of Object.entries(O.align ?? {})) { Object.assign(o[i], { x, z, home: [x, z] }); }
   for (const [i, name] of Object.entries(O.routes ?? {})) o[i].route = route(name, o[i].home[0]).map(([dx, dz]) => [o[i].home[0] + dx, o[i].home[1] + dz]);
   return {
     kind: 'scrimmage', O, D, rnd, ballOn, o, d, men, fouls, foul: null, t: 0, done: null, loose: null, returning: false,
@@ -59,6 +60,9 @@ function runRoute(a, dt) {
 /** A person coming at the passer from outside the called rush, while the ball is still in the passer's hand. */
 const extraRusher = (p) => (p.O.type === 'pass' && !p.passed && !p.carrier ? p.d.find((x) => x.fighting && !p.D.rush.includes(x.i) && x.down <= 0 && x.z < TUNE.seeRush) : null);
 
+/** Lined up out wide: a receiver, not a lineman. */
+const wide = (a) => Math.abs(a.home[0]) > 6;
+
 /** Each blocker takes one man: the rusher or nearest threat that nobody else has. */
 function pickBlocks(p) {
   const taken = new Set(p.o.map((a) => a.engaged).filter(Boolean));
@@ -66,6 +70,7 @@ function pickBlocks(p) {
   if (extra) taken.add(extra);
   p.picking = null;
   const busy = new Set(); // blockers who found a man this step
+  const faking = p.O.draw && !p.carrier; // a draw looks like a pass until the handoff
   for (const a of p.o) {
     if (!p.O.block.includes(a.i) || a.engaged || a.down > 0) continue;
     let best = null, score = Infinity;
@@ -73,6 +78,7 @@ function pickBlocks(p) {
       if (taken.has(x) || x.blocker || x.down > 0) continue;
       const rushes = p.D.rush.includes(x.i);
       if (p.O.type === 'pass' && !rushes) continue;
+      if (faking && rushes === wide(a)) continue; // the line takes the rushers, the receivers the rest
       const s = dist(a, x) + Math.abs(a.x - x.x) * 1.2 - (rushes ? 1.5 : 0);
       if (s < score && dist(a, x) < 9) { score = s; best = x; }
     }
@@ -102,7 +108,7 @@ function moveOffense(p, dt, input) {
         if (p.O.type === 'pass' && x.fighting) { // The spare man goes out to meet an extra rusher.
           const d = dist(x, qb) || 1, stand = a === p.picking ? d - Math.min(1.5, d / 2) : Math.min(TUNE.guard, d - 0.6); steer(a, qb.x + ((x.x - qb.x) / d) * stand, qb.z + ((x.z - qb.z) / d) * stand, dt); continue; }
         // pass sets drop back and meet the rusher; run blockers go to him
-        if (p.O.type === 'pass' || (p.O.draw && !p.carrier)) steer(a, (x.x + qb.x * 0.5) / 1.5, (x.z + qb.z) / 2, dt, { speed: a.top * 0.75 });
+        if (p.O.type === 'pass' || (p.O.draw && !p.carrier && !wide(a))) steer(a, (x.x + qb.x * 0.5) / 1.5, (x.z + qb.z) / 2, dt, { speed: a.top * 0.75 });
         else chase(a, x, dt);
       } else steer(a, a.x, p.carrier ? p.carrier.z + 4 : a.home[1], dt, { speed: a.top * 0.5 });
       continue;
@@ -163,7 +169,8 @@ function moveDefense(p, dt, input) {
     const man = p.D.man[x.i];
     if (man !== undefined) {
       const a = p.o[man], lead = 0.18 + 0.2 * x.r.skill;
-      if (p.O.block.includes(man)) steer(x, a.x, Math.max(4, a.z + 4), dt, { speed: x.top * 0.7, ease: true });
+      // on a draw the runner looks like he is staying in to block
+      if (p.O.block.includes(man) || (p.O.draw && !p.carrier && man === p.O.carrier)) steer(x, a.x, Math.max(4, a.z + 4), dt, { speed: x.top * 0.7, ease: true });
       else {
         steer(x, a.x + a.vx * lead, a.z + a.vz * lead + Math.max(0.4, 2.5 - p.t), dt);
         if (p.O.type === 'pass' && !p.air && !p.passed && dist(x, a) < 1 && p.rnd() < TUNE.defHolding * dt) flag(p, 'defHolding', 'def', a.z);

@@ -85,3 +85,17 @@ test('the keeper keeps the ball, and the draw hands off late', () => {
   assert.equal(at('draw', 1.2).carrier, null);
   assert.equal(at('draw', 1.5).carrier?.pos, 'RB');
 });
+test('outside right and the draw gain ground more often than not', () => {
+  const average = (name, defense) => {
+    let sum = 0;
+    for (let seed = 0; seed < 100; seed++) sum += runPlay(setup(name, defense, seed, 40)).end - 40;
+    return sum / 100;
+  };
+  for (const d of ['man', 'zone', 'deep']) assert.ok(average('outsideRight', d) > 3, `outside right against ${d}`);
+  assert.ok(average('draw', 'man') > 0, 'draw against man');
+});
+test('the line, not a receiver, takes the rushers during a draw fake', () => {
+  const p = createPlay(setup('draw', 'zone', 2));
+  for (let i = 0; i < 20; i++) stepPlay(p);
+  for (const a of p.o) if (a.target && Math.abs(a.home[0]) > 6) assert.ok(!p.D.rush.includes(a.target.i), `slot ${a.i}`);
+});

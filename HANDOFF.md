@@ -1,0 +1,25 @@
+# Handoff (Dec 30, 2026, v0.4.0)
+## State
+- Phase 1 step 1 (starter kit, checks, CI files) is built. CI is one thin job (tests, build) and has never run: nothing is pushed.
+- Step 2 (sample player) was approved on Dec 30.
+- Step 3 (field, 22 players, play camera) is built.
+- Step 4 (readout) is built. **Waiting for Swagatam's readings** from a MacBook Air M2 and an iPhone 17.
+- Not pushed, not published.
+## Phase 2 sim (Dec 30, started on Swagatam's go-ahead; nothing on screen uses it)
+- `createPlay`/`stepPlay(play, input)` take `{ move, throwTo, hold }` for the player's controls. Coordinates: yards from the ball, the ball always spotted in the middle (hash placement is not modelled).
+- Penalties, turnover returns and 22-player kicks are in (v0.3.0). Not modelled: offsetting or multiple fouls, penalties on kicks other than a block in the back on a return, fouls on tries, safety kicks as punts, hash marks.
+- Dials are `TUNE` in `src/agents.js`; `node tools/balance.mjs 1000`. Targets are from memory. Out: yards a run (about 3.6 against 3.8 to 4.9), punts (about 5.4 against 3 to 5).
+- The 2026 NFL rule book was used to check rules; it is not in the repo and must not be.
+
+## Next
+- Compare the readings with the targets (60 fps laptop, steady 30 fps phone). If the phone misses: fewer figure meshes on Low (engine change, ask first).
+## Carry forward
+- Counted on software rendering, field view: Standard 486 draw calls and 2.18M triangles (464 and 1.34M at `setLod(1)`), Low 256 and 0.40M. These include shadow passes on Standard. Frame rate is unmeasured.
+- Gear is 3 or 4 draw calls a player; the rest is the rig's own 8 to 15 meshes. Cutting those needs an engine change (ask first).
+- Gear geometry and materials are shared by `createGearShop`; dispose players before the shop.
+- A replay recorder must walk `figure.root` and `figure.body` (the cloth's bones are in both).
+- Field numbers used by the rules were checked against the rule book; markings drawn on the field were not all checked.
+
+- v0.3.0: the guided drive is on screen (`lesson.js`, `learn.js`). Easy settings are `EASY` in `lesson.js`. Nobody has played it yet.
+- Next: Swagatam plays it on laptop and phone; tune the feel from that. Then defense control.
+- v0.4.0: intro and home menu added; renamed to prime-time-american-football. The sister games' intro has four balls, this one five.

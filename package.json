@@ -1,0 +1,21 @@
+{
+  "name": "prime-time-american-football",
+  "version": "0.4.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "Prime Time American Football.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test \"test/*.test.js\"",
+    "check": "npm test && npm run build && node tools/determinism.mjs && node tools/fingerprints.mjs && node tools/smoke.cjs && node tools/mobile.cjs"
+  },
+  "dependencies": {
+    "@prime-time/engine": "github:SwagatamSarkar/prime-time-engine#v0.25.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}

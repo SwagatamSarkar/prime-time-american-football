@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prime Time American Football</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #0b1626; color: #fff; font: 15px/1.35 system-ui, sans-serif; touch-action: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  button, select { font: inherit; color: inherit; background: #1b2c48; border: 1px solid #3d5478; border-radius: 9px; padding: 8px 12px; min-height: 38px; }
+  button[aria-pressed="true"] { background: #d9a21b; border-color: #d9a21b; color: #14161a; font-weight: 700; }
+  button:disabled { opacity: .45; }
+  .ui { position: fixed; inset: 0; pointer-events: none; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .ui > * > *, .ui button, .ui select { pointer-events: auto; }
+  [hidden] { display: none !important; }
+  #home { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 2.5vh, 18px); height: 100%; text-align: center; text-shadow: 0 1px 3px #000; }
+  body:has(#home:not([hidden])) .ui { background: rgba(8, 16, 30, 0.72); }
+  h1 { font-size: clamp(20px, 6vh, 40px); line-height: 1.1; }
+  #home h1 { line-height: 0; }
+  #logo { width: min(80vw, 520px); height: auto; max-height: 38vh; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .5)); }
+  .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(6px, 1.5vw, 12px); width: min(100%, 760px); }
+  .card { display: flex; flex-direction: column; gap: 3px; padding: clamp(8px, 3vh, 18px) 6px; border-radius: 12px; }
+  .card b { font-size: clamp(14px, 2.2vw, 18px); }
+  .card span { font-size: clamp(11px, 1.6vw, 13px); opacity: .8; font-weight: 400; }
+  .card:disabled { cursor: default; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+  .small { font-size: 12px; opacity: .65; }
+  #sample { display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
+  #sample .row { justify-content: flex-start; }
+  #sample .foot { justify-content: center; }
+  #field { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; height: 100%; }
+  #field .row { align-self: center; }
+  button.main { background: #d9a21b; border-color: #d9a21b; color: #14161a; font-weight: 700; }
+  #learn { display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
+  #learn > .head, #learn > .row { pointer-events: none; } /* taps between the buttons reach the field */
+  #learn .head { display: flex; gap: 8px; align-items: flex-start; }
+  #learn .panel { background: rgba(8, 16, 30, 0.82); border-radius: 10px; padding: 6px 10px; max-width: 640px; margin: 0 auto; text-align: center; }
+  @media (max-height: 400px) { #learn .panel { font-size: 13px; line-height: 1.25; } }
+  #readout { white-space: pre; font: 12px/1.4 ui-monospace, Menlo, monospace; background: rgba(8, 16, 30, 0.78); border-radius: 8px; padding: 6px 9px; }
+  #rotate { position: fixed; inset: 0; z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #0b1626; text-align: center; padding: 24px; }
+  @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+  @media (max-height: 400px) { button, select { padding: 5px 10px; min-height: 34px; font-size: 13px; } }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div class="ui" id="ui">
+  <div id="home">
+    <h1 aria-label="Prime Time American Football"><svg id="logo" viewBox="20 0 960 450" aria-hidden="true"></svg></h1>
+    <div class="cards">
+      <button id="toLearn" class="card main"><b>Learn to play</b><span>A guided first drive</span></button>
+      <button class="card" disabled><b>Quick game</b><span>Coming soon</span></button>
+      <button id="toSample" class="card"><b>Player</b><span>Kit and poses</span></button>
+      <button id="toField" class="card"><b>Field</b><span>Line-up and frame rate</span></button>
+    </div>
+    <label class="row">Graphics <select id="quality"><option value="auto">Auto</option><option value="low">Low</option><option value="standard">Standard</option><option value="high">High</option></select></label>
+    <p class="small" id="version"></p>
+  </div>
+  <div id="learn" hidden>
+    <div class="head"><button id="learnBack">Menu</button><div class="panel"><strong id="situation"></strong><p id="coach" aria-live="polite"></p></div></div>
+    <div class="row" id="choices"></div>
+  </div>
+  <div id="sample" hidden>
+    <div class="row" id="top"><button id="back">Menu</button><span class="row" id="poses"></span></div>
+    <div class="row foot">
+      <span class="row" id="builds"></span>
+      <button id="kit">Away kit</button>
+      <button id="gear" aria-pressed="true">Gear</button>
+      <button id="detail" aria-pressed="true">Full detail</button>
+      <button id="close">Close-up</button>
+    </div>
+  </div>
+  <div id="field" hidden>
+    <div class="row"><button id="fieldBack">Menu</button><button id="high">High view</button><button id="fieldDetail" aria-pressed="true">Full detail</button><button id="stats">Stats</button></div>
+    <p id="readout">measuring…</p>
+  </div>
+</div>
+<div id="rotate"><h1>Turn your phone</h1><p>This game plays sideways.</p></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+# Project state
+v0.4.0, engine v0.25.0. See `HANDOFF.md` for next steps.
+
+## Roadmap (phases from `docs/Plan.md`)
+| Phase | Status | Left |
+| --- | --- | --- |
+| 1. Figures, field, frame rate | Built; gate open | Frame rate readings from the MacBook Air M2 and iPhone 17 |
+| 2. One playable drive | First version (guided, offense only) | Swagatam's feel test; playing defense and switching players; a full playbook; better animation (catch, tackle, throw) |
+| 3. Full game | Rules and computer play built, not on screen; tutorial started | A full game on screen, rules guide, practice |
+| 4. Broadcast | Not started | Stadiums, crowd, score bug, replays, sound, win probability |
+| 5. Release | Not started | Review, fixes, public release, portal build |
+| 6. Season | Not started | |
+| 7. College football | Not started | |
+
+## Built
+| What | Where |
+| --- | --- |
+| Opening, logo | `src/intro.js`, `src/brand.js` |
+| Guided drive (pure part) | `src/lesson.js` |
+| Guided drive screen, controls, camera | `src/learn.js` |
+| Running and blocking poses | `src/anim.js` |
+| Rules and penalties | `src/rules/` |
+| Live play, plays, ball | `src/play.js`, `src/plays.js`, `src/ball.js` |
+| Returns, loose balls, 22-player kicks | `src/agents.js`, `src/ending.js`, `src/specialteams.js`, `src/kicks.js` |
+| Computer coach, whole game | `src/coach.js`, `src/sim.js` |
+| Balance | `tools/balance.mjs` |
+| Field, 22 players, cameras | `src/view.js`, `src/team.js`, `src/director.js`, `src/playbook.js` |
+| Players | `src/roster.js`, `src/rigfigures.js`, `src/gear.js`, `src/helmet.js`, `src/shapes.js`, `src/poses.js` |
+| Menu, sample viewer, readout, tiers | `index.html`, `src/main.js`, `src/stage.js`, `src/readout.js`, `src/device.js` |
+
+## Known limits
+- The guided drive has no clock, no opposing drive and no punts.
+- Kicks reuse the scrimmage players' numbers and builds.
+- Balance: runs average about 3.6 yards and punts about 5.4 a team, outside targets quoted from memory.
+
+## Never verified
+A real GPU, a real phone, frame rate, touch on a real screen, Safari, Firefox, the CI and Pages workflows. No person has played the guided drive yet. The intro sound has not been listened to.

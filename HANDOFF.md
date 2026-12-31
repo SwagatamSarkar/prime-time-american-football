@@ -1,10 +1,11 @@
-# Handoff (Dec 31, 2026, v0.7.1)
+# Handoff (Dec 31, 2026, v0.7.2)
 ## State
 - v0.7.0 is merged into `main` and deployed (Dec 31, on Swagatam's word): Outside right and the Draw fixed (`CHANGELOG.md`).
 - v0.7.1 is merged into `main` and deployed (Dec 31, on Swagatam's word): inside runs fixed, run defense stronger.
+- v0.7.2 is on branch `fix/keeper`, not pushed: the Keeper has a fake and gains about 4.5 yards.
 - Next session:
-  1. Ask for the play test of 0.7.1: runs, controls, throw/catch/tackle animation, the close camera after the whistle. Tune from it.
-  2. Possible next: the Keeper is weak (1.7 yards). The computer coach does not call the 8 new plays (adding them moves the fingerprints).
+  1. Ask for the play test of 0.7.1 or 0.7.2: runs, controls, throw/catch/tackle animation, the close camera after the whistle. Tune from it.
+  2. Possible next: the computer coach does not call the 8 new plays (adding them moves the fingerprints).
   3. Hold phase 3 (full game on screen) until the controls have been play-tested.
 - Still owed by Swagatam: frame rate readings (MacBook Air M2, iPhone 17) and the play test. Ask, do not block on them.
 - Ask before pushing, merging or deploying.
@@ -13,7 +14,7 @@
 - Step 3 (field, 22 players, play camera) is built.
 - Step 4 (readout) is built. **Waiting for Swagatam's readings** from a MacBook Air M2 and an iPhone 17.
 - Published Dec 31: public repo SwagatamSarkar/prime-time-american-football (`main`), live at https://swagatamsarkar.github.io/prime-time-american-football/. CI passed on GitHub; deploys stay by hand. The live site loaded Learn to play, Player and Field with no console errors (headless Chromium, Mac GPU).
-- `npm run check` passes on 0.7.1 (browser checks use Metal on a Mac).
+- `npm run check` passes on 0.7.2 (browser checks use Metal on a Mac).
 ## Phase 2 sim (Dec 30, started on Swagatam's go-ahead; nothing on screen uses it)
 - `createPlay`/`stepPlay(play, input)` take `{ move, throwTo, hold }` for the player's controls. Coordinates: yards from the ball, the ball always spotted in the middle (hash placement is not modelled).
 - Penalties, turnover returns and 22-player kicks are in (v0.3.0). Not modelled: offsetting or multiple fouls, penalties on kicks other than a block in the back on a return, fouls on tries, safety kicks as punts, hash marks.

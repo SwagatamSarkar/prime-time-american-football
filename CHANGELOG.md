@@ -1,4 +1,9 @@
 # Changelog
+## 0.7.2 (not released)
+- **Keeper reworked.** Your runner now fakes it and heads left while the quarterback, who starts 2 yards closer to the line, keeps the ball and goes right. The linebackers and safeties follow the runner for a moment unless they were sent to rush. It averaged 1.7 yards with 1% of runs going 10 or more; now 4.5 yards and 18%, losing ground on 27%. A six-man or surprise rush holds it to about 2.3.
+- The diagram shows the runner's fake path.
+- Computer games are unchanged: the coach does not call the Keeper.
+- Not verified: nobody has played this version; a real phone or touch screen; frame rate. There is no handing-over motion: the fake is only the runner leaving.
 ## 0.7.1 (released Dec 31)
 - **Fixed: inside runs against a rush.** Blockers chose in turn, so the last lineman could be left with a linebacker on the far side and never reach that man. On runs up the middle (inside runs, Keeper, Draw) the closest blocker and defender now pair off first.
 - **Fixed: Inside right.** The runner now lines up on the quarterback's left and crosses over, as he does on the other side for Inside left. It went from 2.0 to 3.3 yards, and lost ground on 36% of runs instead of 54%. Inside left: from 3.2 to 3.8 yards, and 27% instead of 45%.

@@ -120,6 +120,7 @@ function moveOffense(p, dt, input) {
   for (const a of p.o) {
     if (a.down > 0) { a.vx *= 0.8; a.vz *= 0.8; continue; }
     if (a === p.carrier) { carry(p, a, dt, input); continue; }
+    if (a.i === p.O.fake?.man) { steer(a, ...p.O.fake.to, dt); continue; }
     if (a.engaged) continue;
     if (p.O.block.includes(a.i)) {
       const x = a.target;
@@ -175,6 +176,8 @@ function steerControlled(p, x, dt, input) {
   return true;
 }
 
+const FOOLED = [4, 5, 9, 10]; // defensive slots: both linebackers and both safeties
+
 function moveDefense(p, dt, input) {
   const qb = p.o[0], seen = p.t > p.reaction;
   for (const x of p.d) {
@@ -182,6 +185,8 @@ function moveDefense(p, dt, input) {
     if (input?.control !== x.i) x.fighting = false;
     else if (steerControlled(p, x, dt, input)) continue;
     if (x.blocker) continue;
+    // a fake takes the linebackers and safeties with it for a moment, unless they were sent to rush
+    if (p.t < p.O.fake?.seconds && FOOLED.includes(x.i) && !p.D.rush.includes(x.i)) { if (seen) chase(x, p.o[p.O.fake.man], dt); continue; }
     if (p.carrier && (seen || p.carrier !== qb) && p.t > (p.caughtAt ?? p.handedAt ?? 0) + 0.15) { chase(x, p.carrier, dt); continue; }
     // defenders break on a thrown ball only after they have seen it
     if (p.air && p.t > p.thrownAt + TUNE.breakDelay) { if (dist(x, { x: p.air.f.to[0], z: p.air.f.to[1] }) < 14) steer(x, ...p.air.f.to, dt); else steer(x, x.x, x.z, dt); continue; }

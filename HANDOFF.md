@@ -1,6 +1,6 @@
 # Handoff (Dec 30, 2026, v0.4.0)
 ## State
-- v0.5.0 is on branch `play-defense`, not pushed, merged or deployed. Live site is v0.4.0.
+- v0.5.0 is merged into `main` and live (Dec 31). CI passed.
 - Swagatam tried the v0.4.0 tutorial (Dec 31) and found it hard; asked for on-screen keys and timing feedback. Built in 0.5.0, waiting to be tried. Which device and what was hard: not yet known.
 - Next: tune from that play test; fix the easy sack (pass protection does not handle a steered rusher well: `pickBlocks` in `src/play.js`). Frame rate readings are still owed.
 - Phase 1 step 1 (starter kit, checks, CI files) is built. CI is one thin job (tests, build).

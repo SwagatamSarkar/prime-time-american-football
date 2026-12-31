@@ -1,9 +1,9 @@
 # Handoff (Dec 31, 2026, v0.6.0)
 ## State
-- v0.6.0 is on branch `v0.6.0`, **not pushed, not merged, not deployed**. `main` and the live site are v0.5.0.
+- v0.6.0 is merged into `main` and deployed (Dec 31, on Swagatam's word).
 - In it: the easy sack fixed (`tools/rush.mjs` measures it; dials `seeRush`, `body`, `squeeze`, `guard` in `src/agents.js`, which act only on a steered rusher), throw, catch and tackle animation (`src/actions.js`, `src/playview.js`; pictures with `node tools/actions.cjs`), a close camera after the whistle, and a playbook with 8 new plays.
 - Next session:
-  1. Ask Swagatam to approve the animation pictures and camera, then push and merge if told to.
+  1. Ask Swagatam what they thought of the animation and the close camera after the whistle.
   2. Tune from the play test of 0.5.0 or 0.6.0.
   3. Weak plays: Outside right (under 1 yard), Draw against man or a rush. The computer coach does not call the new plays (adding them moves the fingerprints).
   4. Hold phase 3 (full game on screen) until the controls have been play-tested.

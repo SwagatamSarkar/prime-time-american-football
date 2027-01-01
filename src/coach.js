@@ -30,15 +30,15 @@ export function offenseCall(s, rnd) {
     else return 'punt';
   }
   if (hurrying(s) && s.running && s.timeouts[s.poss] === 0 && s.clock < 40 && s.down < 4) return 'spike';
-  let passing = s.toGo <= 2 ? 0.38 : s.toGo >= 8 ? 0.72 : 0.55;
-  if (s.down === 3) passing = s.toGo <= 2 ? 0.45 : 0.85;
+  let passing = s.toGo <= 2 ? 0.29 : s.toGo >= 8 ? 0.55 : 0.42;
+  if (s.down === 3) passing = s.toGo <= 2 ? 0.34 : 0.68;
   if (hurrying(s)) passing = 0.85;
   if (s.quarter >= 4 && lead > 7) passing = 0.3;
   const long = s.toGo >= 8, short = s.toGo <= 2;
   // a fake needs room and time: no draw or keeper where one yard is all that is wanted
   if (rnd() >= passing) return pick(rnd, [['insideLeft', 3], ['insideRight', 3], ['outsideLeft', 1.6], ['outsideRight', 1.6], ['draw', short ? 0 : long ? 2 : 0.8], ['keeper', short ? 0.3 : 1]]);
   return pick(rnd, [
-    ['slants', long ? 1.5 : 2.5], ['hitches', long ? 0.3 : 1.2], ['sticks', 2], ['levels', 1.2], ['mesh', 1.5], ['smash', 1],
+    ['slants', long ? 1.5 : 2.5], ['hitches', long ? 0.3 : 1.2], ['sticks', 1.5], ['levels', 1], ['mesh', 1.5], ['smash', 1],
     ['dig', long ? 2 : 0.8], ['wheel', long ? 1 : 0.5], ['flood', 1.2], ['verticals', long ? 1 : 0.4],
   ]);
 }

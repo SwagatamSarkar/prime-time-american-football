@@ -1,4 +1,10 @@
 # Changelog
+## 0.10.2 (not released)
+- **Fixed: Sticks and Levels are worth calling.** Sticks: the slot runs an angle and the tight end a shallow drag. Levels: the slot crosses shallow. Over all defenses: Sticks 5.2 to 7.6 yards, Levels 4.9 to 8.6; against Rush the passer, about 2 to 7.
+- **The computer coach runs the ball more**, and calls Sticks and Levels a little less, so that computer games stay in range. Passing, running and tackling are no harder for you.
+- Computer games (fingerprint baseline rewritten): every balance figure is in range on two sets of 1000 games. Points 26.1, touchdowns 3.15, punts 4.8, completions 68%.
+- Not verified: nobody has played this version; a real phone or touch screen; frame rate.
+
 ## 0.10.1 (released Jan 1)
 - **Fixed: Dig is worth calling.** The slot receiver now angles inside and the tight end runs a shallow drag, so there is a short man when the rush comes. Over all defenses: 4.3 to 8.2 yards, caught 30% to 56%, intercepted 4% to 2%. Against Rush the passer: 0.2 to 7.9 yards.
 - **Every pass is a little harder to hold** (catch odds 0.94 to 0.90), so that computer games stay in range now that Dig works. Other pass plays lose about 4 points of completions and a little yardage.

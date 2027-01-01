@@ -1,4 +1,4 @@
-# Handoff (Jan 1, 2027, v0.10.1)
+# Handoff (Jan 1, 2027, v0.10.2)
 ## State
 - v0.7.0 is merged into `main` and deployed (Dec 31, on Swagatam's word): Outside right and the Draw fixed (`CHANGELOG.md`).
 - v0.7.1 is merged into `main` and deployed (Dec 31, on Swagatam's word): inside runs fixed, run defense stronger.
@@ -13,12 +13,16 @@
 - Merged branches were deleted on Jan 1; only `main` remains.
 - Port 5198 may be held by another game's preview server: run the checks with `PORT=5311 npm run check`.
 - Possible next steps for teams (not asked for yet): team strengths, college rules, helmet logos, team names in the score and commentary.
-- Next session:
-  1. Ask for the play test of 0.10.1 on a real phone, upright and sideways: touch, frame rate, sound, charge and meter speeds, and whether Break tackles is fun.
-  2. Open question for Swagatam: the Starter game is very easy (a first Safe run with no steering scores for 116 of 200 seeds, and the menu always starts the same seed, where it scores). Make it harder or vary the seed?
-  3. Older tuning, not changed (`node tools/passes.mjs`): Sticks and Levels gain about 2 yards against the six-man rush.
-  4. Hold phase 3 (full game on screen) until the controls have been play-tested.
-- Still owed by Swagatam: frame rate readings (MacBook Air M2, iPhone 17) and the play test. Ask, do not block on them.
+- v0.10.2 is merged into `main`, **not deployed**: Sticks and Levels fixed, computer coach runs more (`CHANGELOG.md`).
+- **Play test notes (Swagatam, Jan 1, on the live 0.10.1). This is the next work:**
+  1. Intro and splash screen: upgrade to the new style used in the other games (baseball is the reference).
+  2. In-game sounds are too arcade-like.
+  3. Players do not look polished enough; animation should be smoother, with clearer running.
+  4. Closer camera, zoomed in on the action.
+  5. While kicking and after, the goal posts could not be seen: show the ball travelling past the posts.
+- Suggested order, one step each: (a) kick view and closer camera, (b) players and running, (c) sound, (d) intro and splash. Show pictures for a to b and d before merging past them. Check the cameras on an upright phone too.
+- Still open: the Starter game is very easy (a first Safe run with no steering scores for 116 of 200 seeds, and the menu always starts the same seed). Hold phase 3 until these notes are done.
+- Still owed by Swagatam: frame rate readings (MacBook Air M2, iPhone 17) (the play test notes are above). Ask, do not block on them.
 - Push and merge without asking (Swagatam, Dec 31). Ask before deploying.
 - Phase 1 step 1 (starter kit, checks, CI files) is built. CI is one thin job (tests, build).
 - Step 2 (sample player) was approved on Dec 30.

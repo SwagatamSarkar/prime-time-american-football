@@ -21,7 +21,7 @@ import { createLesson, menu, begin, finish, situation, INTRO, START, STARTER_STA
 import { targets, runCue, chaseCue, gradeThrow, gradeDive, pressed, arrows, symbols, onScreen } from './cues.js';
 import { diagram, pages, describe } from './diagram.js';
 import { snapshot, between } from './smooth.js';
-import { createSound } from './sound.js';
+import { createSound, crowdLevel, playSounds } from './sound.js';
 import { teamName } from './teams.js';
 import { MOST, LEAST_HOLD, chargeYards, tolerance, gradeCharge, needPower, ACCURATE, createMeter, stepMeter, pressMeter } from './meters.js';
 import { fieldGoalDistance } from './kicks.js';
@@ -284,6 +284,7 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     say(where(), message ? `${message} ${m.text}` : m.text, [...m.choices, ...other]);
     if (lesson.over && stats.team.plays) {
       const club = side === 'offense' ? match.mine : match.theirs, points = lesson.state.score[side === 'offense' ? 0 : 1];
+      sound.play('chime');
       gfx.title({ team: club, title: 'Drive summary', sub: `${club.nick} · ${points} point${points === 1 ? '' : 's'}`, stats: driveRows(stats) });
     }
     message = '';
@@ -295,6 +296,7 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     play = null; stats = createStats();
     dress(side);
     showMenu();
+    sound.play('sting');
     // the opening: down from over the stadium, with who is playing
     opening = 0;
     gfx.title({ team: match.host, title: `${match.visitor.nick} at ${match.host.nick}`, sub: `${match.host.venue} · ${TIMES[match.time]}` });
@@ -307,7 +309,12 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     gfx.banner(null); gfx.hideCard(); gfx.replay(false); $('learn').classList.remove('onair');
   }
 
+  /** The home crowd's side: whether the team with the ball is the home team. */
+  const hostHasBall = (state) => (state.poss === 0) === !!match.atHome;
+
   function act(id) {
+    sound.unlock();
+    sound.crowd(crowdLevel(lesson.state, hostHasBall(lesson.state)));
     if (opening !== null) { opening = null; gfx.hideCard(); cut = true; }
     if (id === 'replay') return showReplay();
     if (id === 'teams') return onTeams();
@@ -317,10 +324,9 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     if (id === 'next') return showMenu();
     if (id === 'book') return book();
     if (id === 'strike') { if (mode === 'meter') strike(); return; }
-    if (id === 'dive') { if (mode === 'live' && !dive) { dive = true; dived = true; const g = gradeDive(play, control); seen.dove = true; seen.diveGood ||= g.good; feedback(g); } return; }
+    if (id === 'dive') { if (mode === 'live' && !dive) { dive = true; dived = true; sound.play('dive'); const g = gradeDive(play, control); seen.dove = true; seen.diveGood ||= g.good; feedback(g); } return; }
     if (id === 'switch') { if (play) control = nearestDefender(play, control); return; }
     if (id === 'go') {
-      sound.unlock();
       // your own kicks are played on the meter first
       if (play.kind === 'fieldgoal' && !defending() && !play.aim) {
         mode = 'meter'; meter = createMeter(); strike(); return;
@@ -454,8 +460,10 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
       mode = 'after'; charge = null;
       const r = play.done;
       const td = scored(r);
-      sound.play(td || r.good ? 'score' : r.incomplete || r.good === false ? 'miss' : 'hit');
-      if (!td) sound.play('whistle');
+      // what is heard where the play ended: the ball on the grass, or the man brought down
+      if (r.incomplete) sound.play('drop');
+      else if (!td && !r.outOfBounds && (r.type === 'run' || r.type === 'pass' || r.type === 'sack')) sound.play('tackle');
+      sound.play('whistle');
       if (!play.done.incomplete) field.cheer();
       if (couldDive && !dived) feedback({ good: false, text: 'Too late: dive when the button flashes.' });
       const before = lesson.state;
@@ -474,11 +482,14 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
         kick: play.kind === 'fieldgoal',
       };
       marks.whistle = rec.time; since = 0;
+      sound.react(playSounds(r, { big, first, hostHasBall: hostHasBall(before) }));
+      sound.crowd(crowdLevel(after, hostHasBall(after)));
       message = '';
       lines();
       if (first) gfx.flash('First down');
       if (big) {
         tv = { stage: 'hold', t: 0 };
+        sound.play('sting');
         gfx.banner(big, last.side);
         $('banner').classList.toggle('low', !last.kick); // upright: over the posts' sky on a kick, else under the players
         $('learn').classList.add('onair');
@@ -522,7 +533,7 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     // and with the man holding it goes the ball
     const carrier = play.men.indexOf(play.holder);
     if (carrier >= 0 && !teams.players[carrier].player.figure.root.visible) field.ball.visible = false;
-    cut = true; gfx.banner(null); gfx.wipe(last.side); gfx.player(last.card);
+    cut = true; gfx.banner(null); gfx.wipe(last.side); gfx.player(last.card); sound.play('wipe');
   }
 
   function showReplay() {
@@ -531,7 +542,7 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     const plan = replayPlan({ snap: 0, throw: last.kick ? 0 : marks.throw, key, end: rec.time });
     if (!rec.play(plan)) return finishShow();
     tv = { stage: 'replay' };
-    cut = true; showReview(null); gfx.banner(null); gfx.hideCard(); gfx.replay(true); gfx.wipe(last.side ?? match.host);
+    cut = true; showReview(null); gfx.banner(null); gfx.hideCard(); gfx.replay(true); gfx.wipe(last.side ?? match.host); sound.play('wipe');
     $('learn').classList.add('onair');
     say(where(), last.text, []);
   }
@@ -696,11 +707,18 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     update(dt) {
       if (charge) charge.t += dt;
       if (mode === 'meter') stepMeter(meter, dt);
-      const caught = play?.caughtAt, thrown = play?.passed;
+      const caught = play?.caughtAt, thrown = play?.passed, lost = play?.turnover;
       if (mode === 'live') step(dt);
       if (play && !thrown && play.passed) marks.throw = rec.time;
       if (play && play.caughtAt !== caught && play.passed) marks.catch = rec.time;
-      if (play && play.caughtAt !== caught && play.passed && !play.turnover) { sound.play('catch'); if (!defending()) feedback({ good: true, text: 'Caught! Now run.' }); }
+      // the crowd rises with a pass, and gasps if the wrong man comes down with it
+      if (play && !thrown && play.passed) sound.swell(play.air?.f.time ?? 1);
+      if (play && play.caughtAt !== caught && play.passed) {
+        sound.play('catch');
+        if (!play.turnover && !defending()) feedback({ good: true, text: 'Caught! Now run.' });
+      }
+      // the wrong man comes down with it, or it comes loose
+      if (play && !lost && play.turnover) { sound.play('catch'); sound.play('gasp'); }
       // draw part way between the last two steps, so movement is smooth
       const undo = mode === 'live' && before ? between(play, before, Math.min(1, acc / STEP)) : null;
       animate(dt); prompts(dt);

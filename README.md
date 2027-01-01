@@ -1,16 +1,16 @@
-# Prime Time American Football v0.11.0
+# Prime Time American Football v0.12.0
 
-![The Prime Time American Football logo](docs/screenshots/logo.jpg)
+![Prime Time American Football: American football in your browser, presented like a TV broadcast](docs/banner.jpg)
 
 **Play it:** https://swagatamsarkar.github.io/prime-time-american-football/
 
-**American football in your browser, presented like a TV broadcast.** A stylized 3D game (Three.js + Vite) on the Prime Time engine (pinned: v0.25.0). Nothing to install, no account, nothing sent anywhere. All teams and players are fictional.
+**American football in your browser, presented like a TV broadcast.** A stylized 3D game (Three.js + Vite) on the Prime Time engine (pinned: v0.27.0). Nothing to install, no account, nothing sent anywhere. All teams and players are fictional.
 
 Pick from 16 pro and 16 college teams, play in your stadium or theirs, by day, at twilight or at night.
 
 **New to football? Start with "Starter game":** one drive from 25 yards, and any points win. Or "Learn to play": play one drive on offense (a run, then a pass, then plays your coach suggests or any from the playbook) or on defense (steer one player and stop them). The screen shows what to press and when, says whether you were in time, and explains each result in everyday words. The computer plays on easy.
 
-This is an early build: there is no full game yet.
+It opens with a short Prime Time Games intro (tap or press a key to move on; `?intro=off` skips it). Added to a phone's home screen, it has its own icon. This is an early build: there is no full game yet.
 
 ![The menu](docs/screenshots/menu.jpg)
 
@@ -45,7 +45,7 @@ This is an early build: there is no full game yet.
 - **Playbook:** 16 offensive plays and six defenses, each with a small diagram.
 - **Stadium:** a two-tier bowl with a crowd that cheers completed plays, both teams on their sidelines, sponsor boards with invented names, pylons and light towers.
 - **Cameras:** close on the action, behind the kicker for kicks with the goal posts in view, and a closer, lower view after the whistle.
-- **Animation:** throws, catches, tackles and dives.
+- **Animation:** planted running with pumping arms and a lean into turns, short steps under a block, throws, catches, tackles and dives, each flowing into the next.
 - **Prompts:** keys to hold, when to cut, throw or dive, and early, late or on-time feedback.
 - **Helps for beginners:** slower defenders, blocks that hold longer, slightly slowed time while you pass or when it is time to press, lines showing where players will run, and no penalties until you have run and passed once.
 - **Player sample:** helmet and shoulder pads, five poses, three builds, home and away kits.
@@ -82,6 +82,7 @@ npm install
 npm run dev        # local address
 npm test           # unit tests
 npm run check      # everything, including browser checks (needs Playwright, see QUICKSTART.md)
+node tools/make_art.cjs   # the banner, link preview, icon and README pictures (build first)
 ```
 
 ## Code map (`src/`)
@@ -98,6 +99,7 @@ npm run check      # everything, including browser checks (needs Playwright, see
 | `dodge.js`, `dodgeview.js` | Break tackles |
 | `meters.js`, `commentary.js`, `smooth.js`, `sound.js` | throw and kick meters, the play review, smooth drawing, sound cues |
 | `diagram.js` | the playbook's pictures |
+| `flow.js` | one move flowing into the next |
 | `intro.js`, `brand.js` | the opening, the lettering and logo |
 | `teams.js`, `setup.js`, `look.js` | the teams and kits, the setup screen, day, twilight and night |
 | `main.js`, `device.js`, `readout.js` | menu, device tiers, readout |

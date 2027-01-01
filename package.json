@@ -1,6 +1,6 @@
 {
   "name": "prime-time-american-football",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -12,7 +12,7 @@
     "check": "npm test && npm run build && node tools/determinism.mjs && node tools/fingerprints.mjs && node tools/smoke.cjs && node tools/mobile.cjs"
   },
   "dependencies": {
-    "@prime-time/engine": "github:SwagatamSarkar/prime-time-engine#v0.25.0",
+    "@prime-time/engine": "github:SwagatamSarkar/prime-time-engine#v0.27.0",
     "three": "^0.187.0"
   },
   "devDependencies": {

@@ -5,7 +5,7 @@ import { createPlayer } from './rigfigures.js';
 import { roster } from './roster.js';
 import { YARD } from './playbook.js';
 import { NFL } from './rules/nfl.js';
-import { stride } from './anim.js';
+import { stride, cadence } from './anim.js';
 import * as act from './actions.js';
 import { createSound } from './sound.js';
 import { createRun, stepRun, threat, beats, score, GOAL, SPIN_TIME } from './dodge.js';
@@ -63,7 +63,7 @@ export function createDodge({ dom, shop, low, high, lod, match }) {
 
   function animate(dt) {
     const speed = run.over ? 0 : (run.sprinting ? 7.5 : 5.5) * YARD;
-    phase += speed * dt * 2.1;
+    phase += cadence(speed) * dt;
     const root = runner.figure.root, mv = run.move;
     let facing = 0, roll = 0, pitch = 0, lift = 0;
     if (mv?.kind === 'spin') facing = Math.min(1, mv.t / SPIN_TIME) * Math.PI * 2;
@@ -87,7 +87,7 @@ export function createDodge({ dom, shop, low, high, lod, match }) {
     run.men.forEach((m, i) => {
       const t = men[i], r = t.figure.root, vx = -m.vx * YARD, vz = m.vy * YARD, v = Math.min(8, Math.hypot(vx, vz));
       let face = Math.atan2(-(run.x - m.x), run.y - m.y), tip = 0, side = 0, up = 0;
-      let q = pose(t, null, m.state === 'wait' ? 0 : v, run.t * 12 + i, false);
+      let q = pose(t, null, m.state === 'wait' ? 0 : v, run.t * cadence(v) + i * 0.37, false);
       if (m.state === 'commit') { const k = act.smooth(1 - m.left / run.window); q = act.blend(q, act.WRAP, k); tip = k * 0.35; }
       else if (m.state === 'beaten' || m.state === 'tackle') {
         face = r.rotation.y;

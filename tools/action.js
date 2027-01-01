@@ -71,7 +71,7 @@ function draw({ on = 'ball', yaw, far, near } = {}) {
     camera.position.set(spot.x + Math.sin(yaw) * far, 2.4, spot.z + Math.cos(yaw) * far);
     camera.lookAt(spot.x, 1, spot.z);
   }
-  field.scene.fog.near = 120; field.scene.fog.far = 400;
+  if (field.scene.fog) { field.scene.fog.near = 120; field.scene.fog.far = 400; }
   field.sun.position.z = -10 + spot.z; field.sun.target.position.z = 3 + spot.z;
   renderer.render(field.scene, camera);
 }

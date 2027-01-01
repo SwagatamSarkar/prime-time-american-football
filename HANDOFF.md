@@ -1,10 +1,12 @@
-# Handoff (Jan 1, 2027, v0.11.0)
+# Handoff (Jan 1, 2027, v0.12.0)
 ## State
 - **Step (a) is done: v0.11.0, kick view and closer camera**, merged into `main` and deployed (Jan 1, on Swagatam's word). The live site loaded the menu, Starter game, Learn to play, Break tackles, Field and Player at v0.11.0 with no console errors (headless Chromium, Mac GPU). Ask before any further deploy. Notes 4 and 5 below are answered; still to hear from Swagatam's play test. Cameras: `shot()` in `src/learn.js`, `src/director.js`, `src/kickview.js`. Check with `PORT=5311 node tools/views.cjs` (build first), then `node tools/sheet.cjs out.png 530 files...`.
-- **Next is step (b), players and running.** First upgrade the engine pin v0.25.0 to v0.27.0 (another session's note, Jan 1: rounder shoulders, real hands on lighter figures, better elbows and knees at a distance; far figures cost about 4,000 more triangles each, so count the cost with 22 players; tests that count figure parts may need new numbers): `npm install --allow-git=all "github:SwagatamSarkar/prime-time-engine#v0.27.0"`.
-- This Mac is shared with other sessions: they use ports 5198 and 5199. Use `PORT=5311`; phone checks may be slow.
-- After any camera or card change, check upright that nothing covers the players or the ball.
-- README pictures still show the old camera: retake them after step (b).
+- **Step (b) is done: v0.12.0, players and running** (`CHANGELOG.md`), with a logo, banner, icon and link preview. Engine v0.27.0. Merged into `main`; **not deployed**: ask Swagatam first.
+- **Next is broadcast depth** (Swagatam, Jan 1: "add some broadcast depth after this pass"), before sound. Read here as TV presentation (score bug, replays, stat cards, cutaway shots; phase 4 of `docs/Plan.md`, the baseball game as the reference), not depth-of-field blur. Confirm that reading with Swagatam when starting.
+- Then sound, then intro and splash, then the tournament mode.
+- Figure sizes in the drive go through `player.resize()` (never scale a figure's root alone: limbs and kit do not follow). Running is `stride()` in `src/anim.js`.
+- This Mac is shared with other sessions: they use ports 5198 and 5199. Use `PORT=5311`; phone checks may be slow. `npm install` removes a borrowed Playwright: reinstall with `npm install --no-save --no-package-lock --allow-git=all playwright@1.63.0`.
+- After any camera or card change, run `tools/views.cjs`: it reports a ball or a player under a card. All three screens were clean on 0.12.0.
 - v0.7.0 is merged into `main` and deployed (Dec 31, on Swagatam's word): Outside right and the Draw fixed (`CHANGELOG.md`).
 - v0.7.1 is merged into `main` and deployed (Dec 31, on Swagatam's word): inside runs fixed, run defense stronger.
 - v0.7.2 is merged into `main` and deployed (Dec 31, on Swagatam's word): the Keeper has a fake and gains about 4.5 yards.
@@ -26,7 +28,7 @@
   4. Closer camera, zoomed in on the action.
   5. While kicking and after, the goal posts could not be seen: show the ball travelling past the posts.
 - **Also asked (Swagatam, Jan 1): a tournament mode, pro and college, with fictional names.** Step (e), after (a) to (d). Use the 16 pro and 16 college teams; invented tournament and trophy names, never "NFL" or "NCAA" in the game.
-- Suggested order, one step each: (a) kick view and closer camera, (b) players and running, (c) sound, (d) intro and splash. Show pictures for a to b and d before merging past them. Check the cameras on an upright phone too.
+- Order, one step each: (a) kick view and closer camera (done), (b) players and running (done), then broadcast depth, (c) sound, (d) intro and splash. Show pictures for a to b and d before merging past them. Check the cameras on an upright phone too.
 - Still open: the Starter game is very easy (a first Safe run with no steering scores for 116 of 200 seeds, and the menu always starts the same seed). Hold phase 3 until these notes are done.
 - Still owed by Swagatam: frame rate readings (MacBook Air M2, iPhone 17) (the play test notes are above). Ask, do not block on them.
 - Push and merge without asking (Swagatam, Dec 31). Ask before deploying.

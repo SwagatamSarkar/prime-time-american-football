@@ -33,6 +33,7 @@ URL options: `?view=sample&pose=stand|ready|three|throw|run&build=qb|skill|line&
 | `node tools/mobile.cjs` | phone layout sideways and upright at ten sizes and two fonts |
 | `node tools/shots.cjs` | pictures of the sample in `test-output/shots/` |
 | `node tools/views.cjs` | pictures of the guided drive's cameras, desktop and phones, in `test-output/views/` (build first) |
+| `node tools/make_art.cjs` | the banner, link preview, app icon and README pictures (build first) |
 | `node tools/sheet.cjs out.png 530 a.png b.png` | pictures side by side on one sheet |
 | `node tools/actions.cjs` | pictures of the throw, catch and tackle in `test-output/actions/` (needs no build) |
 | `node tools/rush.mjs` | how often a steered rusher sacks the passer |

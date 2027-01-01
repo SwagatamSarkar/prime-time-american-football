@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.13.0 (not yet released)
+## 0.13.0 (released Jan 1)
 - **A score bug:** both teams in their colours with the score, the down and distance and where the ball is, and a "First down" flash. There is no game clock, as the guided drives have none. On a short sideways screen it steps aside while the ball is live.
 - **Instant replay** after a big play (touchdown, interception, fumble, sack, safety, a gain of 12 yards or more, a loss of 3 or more, a field goal or a miss), from a low camera with slow motion at the moment that matters. A kick is shown again from behind the posts. A Replay button plays any other play again. Skip it with the button, a tap or Space.
 - **Cutaways:** a drive opens high over the stadium with who is playing; a big play gets a banner, then a close-up of the player who made it, arms up.

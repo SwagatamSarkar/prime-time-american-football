@@ -7,6 +7,7 @@ import { YARD } from './playbook.js';
 import { NFL } from './rules/nfl.js';
 import { stride } from './anim.js';
 import * as act from './actions.js';
+import { createSound } from './sound.js';
 import { createRun, stepRun, threat, beats, score, GOAL, SPIN_TIME } from './dodge.js';
 
 const STEP = 1 / 120, SWIPE = 28;
@@ -30,16 +31,7 @@ export function createDodge({ dom, shop, low, high, lod }) {
   const read = () => { try { return Number(localStorage.getItem('football-dodge-best')) || 0; } catch { return 0; } };
   let best = read();
 
-  // sound is made in code, and only after a touch or key has unlocked it
-  let audio = null;
-  const unlock = () => { try { audio ??= new AudioContext(); audio.resume(); } catch { /* no sound */ } };
-  function tone(from, to, length, gain, type = 'sine') {
-    if (!audio) return;
-    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
-    o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + length);
-    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + length);
-    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + length);
-  }
+  const sound = createSound();
 
   function flash(text, good) { const el = $('dodgeFlash'); el.textContent = text; el.className = good ? 'good' : ''; shown = text ? 1.1 : 0; }
 
@@ -133,11 +125,11 @@ export function createDodge({ dom, shop, low, high, lod }) {
       stepRun(run, STEP, { move: queued ?? undefined, sprint });
       queued = null;
       for (const e of run.events) {
-        if (e.type === 'commit') { tone(880, 880, 0.08, 0.18); }
-        else if (e.type === 'move') tone(380, 160, 0.09, 0.08, 'triangle');
-        else if (e.type === 'broke') { stop = 0.09; slow = 0.45; shake = 1; tone(150, 40, 0.28, 0.5); navigator.vibrate?.(40); flash(e.perfect ? 'PERFECT! +100' : 'BROKE THE TACKLE +50', true); field.cheer(); }
-        else if (e.type === 'tackled') { shake = 1.4; tone(110, 30, 0.4, 0.6); navigator.vibrate?.(90); flash('', false); }
-        else if (e.type === 'td') { field.cheer(); tone(440, 880, 0.5, 0.25, 'square'); }
+        if (e.type === 'commit') { sound.play('lunge'); }
+        else if (e.type === 'move') sound.play('cut');
+        else if (e.type === 'broke') { stop = 0.09; slow = 0.45; shake = 1; sound.play('broke'); navigator.vibrate?.(40); flash(e.perfect ? 'PERFECT! +100' : 'BROKE THE TACKLE +50', true); field.cheer(); }
+        else if (e.type === 'tackled') { shake = 1.4; sound.play('tackled'); navigator.vibrate?.(90); flash('', false); }
+        else if (e.type === 'td') { field.cheer(); sound.play('td'); }
       }
       if (!done && run.over) setTimeout(end, 900);
     }
@@ -152,8 +144,8 @@ export function createDodge({ dom, shop, low, high, lod }) {
 
   // controls: swipe anywhere to move, hold the button to sprint
   const swipes = new Map();
-  const act1 = (kind) => { unlock(); if (!$('dodgeHelp').hidden) return; queued = kind; };
-  const down = (e) => { unlock(); swipes.set(e.pointerId, { x: e.clientX, y: e.clientY }); };
+  const act1 = (kind) => { sound.unlock(); if (!$('dodgeHelp').hidden) return; queued = kind; };
+  const down = (e) => { sound.unlock(); swipes.set(e.pointerId, { x: e.clientX, y: e.clientY }); };
   const moved = (e) => {
     const s = swipes.get(e.pointerId);
     if (!s) return;
@@ -170,26 +162,26 @@ export function createDodge({ dom, shop, low, high, lod }) {
     else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') (run.over ? again() : $('dodgeGo').click());
   };
   const keyUp = (e) => { if (e.key === ' ') sprint = false; };
-  const hold = (e) => { e.preventDefault(); unlock(); sprint = true; $('dodgeSprint').setPointerCapture?.(e.pointerId); };
+  const hold = (e) => { e.preventDefault(); sound.unlock(); sprint = true; $('dodgeSprint').setPointerCapture?.(e.pointerId); };
   const let_ = () => { sprint = false; };
   const events = [[dom, 'pointerdown', down], [dom, 'pointermove', moved], [dom, 'pointerup', up], [dom, 'pointercancel', up], [window, 'keydown', keyDown], [window, 'keyup', keyUp],
     [$('dodgeSprint'), 'pointerdown', hold], [$('dodgeSprint'), 'pointerup', let_], [$('dodgeSprint'), 'pointercancel', let_], [window, 'blur', let_]];
   for (const [el, name, fn] of events) el.addEventListener(name, fn);
-  $('dodgeGo').onclick = () => { unlock(); $('dodgeHelp').hidden = true; };
+  $('dodgeGo').onclick = () => { sound.unlock(); $('dodgeHelp').hidden = true; };
   $('dodgeNext').onclick = again;
 
   $('dodgeHelp').hidden = false;
   start();
 
   return {
-    scene: field.scene, camera, update,
+    scene: field.scene, camera, update, sound,
     resize() { camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 60 : 40; camera.updateProjectionMatrix(); },
     info: () => ({ round, y: run.y, over: run.over, broken: run.broken, need: threat(run) ? beats(threat(run).side) : null }),
     dispose() {
       for (const [el, name, fn] of events) el.removeEventListener(name, fn);
       for (const m of men) m.dispose();
       runner.dispose(); field.scene.remove(marker); marker.geometry.dispose(); marker.material.dispose(); field.dispose();
-      audio?.close();
+      sound.dispose();
     },
   };
 }

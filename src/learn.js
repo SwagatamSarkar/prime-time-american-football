@@ -244,6 +244,7 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
   }
 
   function showMenu() {
+    feedbackFor = 0; $('feedback').textContent = ''; // a call from the last play does not carry over
     mode = 'menu'; play = null; showReview(null);
     drawPaths(); lines(); place();
     const m = defending() ? stopMenu(lesson) : menu(lesson);

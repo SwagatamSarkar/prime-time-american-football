@@ -1,5 +1,5 @@
 # Changelog
-## 0.10.2 (not released)
+## 0.10.2 (released Jan 1)
 - **Fixed: Sticks and Levels are worth calling.** Sticks: the slot runs an angle and the tight end a shallow drag. Levels: the slot crosses shallow. Over all defenses: Sticks 5.2 to 7.6 yards, Levels 4.9 to 8.6; against Rush the passer, about 2 to 7.
 - **The computer coach runs the ball more**, and calls Sticks and Levels a little less, so that computer games stay in range. Passing, running and tackling are no harder for you.
 - Computer games (fingerprint baseline rewritten): every balance figure is in range on two sets of 1000 games. Points 26.1, touchdowns 3.15, punts 4.8, completions 68%.

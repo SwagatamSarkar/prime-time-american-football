@@ -1,5 +1,5 @@
 # Changelog
-## 0.9.0 (Jan 1; not released)
+## 0.9.0 (released Jan 1)
 - **Starter game**, first on the menu in place of "Quick game": one drive from 25 yards out, any points win. Slower defenders, no turnovers or penalties, kinder catches and wider throw and kick targets.
 - **Break tackles**, a new test screen (`?view=dodge`): one runner, one tackler at a time, swipe left, right or up (spin), hold to sprint, with slow motion and impact. `src/dodge.js` is pure; `src/dodgeview.js` draws it.
 - **Throws are charged:** hold on a receiver (or his number) and let go when the bar is green. Too short or long and the ball lands there.

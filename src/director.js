@@ -25,10 +25,24 @@ export function defenseCamera(players, aspect, fov = 30) {
   return fitCamera(points, [0, 1, -1], { yaw: Math.PI, pitch: 0.42, fov, aspect, fill: 0.88, minWidth: 30 });
 }
 
-/** An upright phone: steeper, so the field runs up the screen, and just wide enough for the points given. */
-export function uprightCamera(points, aspect, fov = 30, yaw = 0) {
+/** A shot of some points: looking along `yaw` at the middle of them, as near as keeps them all in frame. */
+export function frameShot(points, aspect, { yaw = 0, pitch = 0.36, fov = 30, fill = 0.92, minWidth = 12 } = {}) {
   const mid = [0, 2].map((k) => (Math.min(...points.map((p) => p[k])) + Math.max(...points.map((p) => p[k]))) / 2);
-  return fitCamera(points, [mid[0], 1, mid[1]], { yaw, pitch: 0.8, fov, aspect, fill: 0.9, minWidth: 13 });
+  return fitCamera(points, [mid[0], 1, mid[1]], { yaw, pitch, fov, aspect, fill, minWidth });
+}
+
+/**
+ * The place kick, from behind the kicker and low, so that the whole of the goal posts stands above the field.
+ * `spot` is where the ball is held and `posts` the posts' z; `posts.half` and `posts.top` are their size in metres.
+ * With `ball` (once it is kicked) the camera goes after it, keeping it and the posts in frame.
+ */
+export function kickShot(spot, posts, aspect, { ball = null, fov = 30 } = {}) {
+  const { z, half, top } = posts, wide = half + 1;
+  const points = [[-wide, 0, z], [wide, 0, z], [-half, top + 1.6, z], [half, top + 1.6, z]]; // room over the tips for the panel
+  if (ball) points.push([ball.x, ball.y, Math.min(ball.z, z - 17)], [ball.x, 0, Math.min(ball.z, z - 17)]);
+  else points.push([spot.x - 2.2, 0, spot.z - 4], [spot.x + 2.2, 0, spot.z - 4], [spot.x, 2, spot.z]);
+  // upright there is height to spare, so aim lower: that lifts the ball clear of the bar along the bottom
+  return fitCamera(points, [0, aspect < 1 ? 1 : 4, (points.at(-1)[2] + z) / 2], { pitch: 0.07, fov, aspect, fill: 0.92 });
 }
 
 /** The close view of the ball: from the same side as the camera over `base` but lower, so the stands are behind the players. */

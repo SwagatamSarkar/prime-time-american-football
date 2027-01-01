@@ -6,6 +6,8 @@ import { ballPosition } from './play.js';
 import { ballAt } from './ball.js';
 import { poseFor } from './anim.js';
 import * as act from './actions.js';
+import { kickPath } from './kickview.js';
+import { NFL } from './rules/nfl.js';
 
 const turn = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * Math.min(1, k);
 
@@ -16,10 +18,22 @@ const passer = (play, man) => man !== play.carrier && (play.O?.type === 'pass' |
 export function createPlayView({ ball }) {
   const v = new THREE.Vector3(), w = new THREE.Vector3();
   let air = null, since = 0, end = null;
+  // the path of a place kick, left behind the ball so it can be followed against the crowd and seen to go through
+  const dotGeo = new THREE.SphereGeometry(0.11, 8, 6), dotMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
+  const dots = Array.from({ length: 36 }, () => { const m = new THREE.Mesh(dotGeo, dotMat); m.visible = false; ball.parent?.add(m); return m; });
+  const trace = (kick, now, posts, z0) => dots.forEach((m, i) => {
+    const t = (i + 1) * 0.11;
+    m.visible = t < now - 0.05;
+    if (!m.visible) return;
+    const [x, y, z] = kickPath(kick, t, posts);
+    m.position.set(x * YARD, y * YARD, z0 + z * YARD);
+    m.visible = y > 0.15;
+  });
 
   /** A new play: forget the last one. */
   function reset(players) {
     air = null; since = 0; end = null;
+    for (const m of dots) m.visible = false;
     ball.rotation.set(0, 0, 0);
     players.forEach((t, i) => { t.run ??= i * 1.7; t.fall = 0; t.player.figure.root.rotation.x = t.player.figure.root.rotation.z = 0; });
   }
@@ -127,6 +141,14 @@ export function createPlayView({ ball }) {
       ball.position.copy(toWorld(root, passer(play, holder) ? [-0.08, 1.31, 0.3] : act.carrySpot(gather)));
       ball.rotation.set(-0.3, root.rotation.y, 0);
       ball.scale.setScalar(1.45);
+    } else if (play.kind === 'fieldgoal' && play.kick && !play.loose) {
+      // a place kick flies on past the posts, also after the whistle
+      const posts = NFL.field.length + NFL.field.endZone - play.ballOn;
+      const [x, y, z] = kickPath(play.kick, play.kick.t + since, posts);
+      ball.position.set(x * YARD, y * YARD, z0 + z * YARD);
+      if (y > 0.11) ball.rotation.x += 0.25;
+      ball.scale.setScalar(4); // small and far off otherwise
+      trace(play.kick, play.kick.t + since, posts, z0);
     } else if (play.air) {
       const f = play.air.f, t = play.air.t, from = figureOf(play.air.from);
       if (t < act.RELEASE && f.time > act.RELEASE) {

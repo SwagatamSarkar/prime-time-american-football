@@ -1,5 +1,10 @@
-# Handoff (Jan 1, 2027, v0.10.2)
+# Handoff (Jan 1, 2027, v0.11.0)
 ## State
+- **Step (a) is done: v0.11.0, kick view and closer camera**, merged into `main`, not deployed (ask first). Notes 4 and 5 below are answered; still to hear from Swagatam's play test. Cameras: `shot()` in `src/learn.js`, `src/director.js`, `src/kickview.js`. Check with `PORT=5311 node tools/views.cjs` (build first), then `node tools/sheet.cjs out.png 530 files...`.
+- **Next is step (b), players and running.** First upgrade the engine pin v0.25.0 to v0.27.0 (another session's note, Jan 1: rounder shoulders, real hands on lighter figures, better elbows and knees at a distance; far figures cost about 4,000 more triangles each, so count the cost with 22 players; tests that count figure parts may need new numbers): `npm install --allow-git=all "github:SwagatamSarkar/prime-time-engine#v0.27.0"`.
+- This Mac is shared with other sessions: they use ports 5198 and 5199. Use `PORT=5311`; phone checks may be slow.
+- After any camera or card change, check upright that nothing covers the players or the ball.
+- README pictures still show the old camera: retake them after step (b).
 - v0.7.0 is merged into `main` and deployed (Dec 31, on Swagatam's word): Outside right and the Draw fixed (`CHANGELOG.md`).
 - v0.7.1 is merged into `main` and deployed (Dec 31, on Swagatam's word): inside runs fixed, run defense stronger.
 - v0.7.2 is merged into `main` and deployed (Dec 31, on Swagatam's word): the Keeper has a fake and gains about 4.5 yards.
@@ -20,6 +25,7 @@
   3. Players do not look polished enough; animation should be smoother, with clearer running.
   4. Closer camera, zoomed in on the action.
   5. While kicking and after, the goal posts could not be seen: show the ball travelling past the posts.
+- **Also asked (Swagatam, Jan 1): a tournament mode, pro and college, with fictional names.** Step (e), after (a) to (d). Use the 16 pro and 16 college teams; invented tournament and trophy names, never "NFL" or "NCAA" in the game.
 - Suggested order, one step each: (a) kick view and closer camera, (b) players and running, (c) sound, (d) intro and splash. Show pictures for a to b and d before merging past them. Check the cameras on an upright phone too.
 - Still open: the Starter game is very easy (a first Safe run with no steering scores for 116 of 200 seeds, and the menu always starts the same seed). Hold phase 3 until these notes are done.
 - Still owed by Swagatam: frame rate readings (MacBook Air M2, iPhone 17) (the play test notes are above). Ask, do not block on them.

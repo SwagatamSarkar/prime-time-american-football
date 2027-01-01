@@ -35,7 +35,7 @@ test('blocks are rare', () => {
 test('an interception is run back by the defense', () => {
   const plays = Object.keys(OFFENSE_PLAYS).filter((n) => OFFENSE_PLAYS[n].type === 'pass'), defenses = Object.keys(DEFENSE_PLAYS);
   let returned = 0, seen = 0;
-  for (let i = 0; i < 4000 && seen < 20; i++) {
+  for (let i = 0; i < 12000 && seen < 100; i++) {
     const p = createPlay({ offense: plays[i % plays.length], defense: defenses[(i >> 3) % defenses.length], ballOn: 40, teams, rnd: forkRng(i, 'int'), fouls: false });
     let caught = null;
     while (!stepPlay(p)) if (p.turnover === 'interception' && caught === null) caught = p.ballOn + p.holder.z;
@@ -43,5 +43,5 @@ test('an interception is run back by the defense', () => {
     seen++;
     if (p.done.end < caught - 1) returned++;
   }
-  assert.ok(seen > 5 && returned > seen / 2, `${returned} of ${seen}`);
+  assert.ok(seen > 30 && returned > seen * 0.4, `${returned} of ${seen}`);
 });

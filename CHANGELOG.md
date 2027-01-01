@@ -1,4 +1,10 @@
 # Changelog
+## 0.10.1 (Jan 1)
+- **Fixed: Dig is worth calling.** The slot receiver now angles inside and the tight end runs a shallow drag, so there is a short man when the rush comes. Over all defenses: 4.3 to 8.2 yards, caught 30% to 56%, intercepted 4% to 2%. Against Rush the passer: 0.2 to 7.9 yards.
+- **Every pass is a little harder to hold** (catch odds 0.94 to 0.90), so that computer games stay in range now that Dig works. Other pass plays lose about 4 points of completions and a little yardage.
+- The interception return test now looks at 100 plays rather than 20, and asks for over 40% run back (about 50% are).
+- Computer games (fingerprint baseline rewritten): every balance figure is in range on two sets of 1000 games. Points 26.4, touchdowns 3.2, punts 4.9, completions 67%.
+- Not verified: nobody has played this version; a real phone or touch screen; frame rate.
 ## 0.10.0 (released Jan 1)
 - **Teams.** 16 invented pro teams (real cities, made-up names) and 16 invented colleges, each with its own colours, kits and stadium name. The home side wears its colour and the visitors wear white.
 - **Setup screen**, from the line under the logo on the menu, or "Change teams" before and after a drive: league, your team, the opponent, your stadium or theirs, and the time of day. The choice is remembered.

@@ -1,4 +1,4 @@
-# Handoff (Jan 1, 2027, v0.10.0)
+# Handoff (Jan 1, 2027, v0.10.1)
 ## State
 - v0.7.0 is merged into `main` and deployed (Dec 31, on Swagatam's word): Outside right and the Draw fixed (`CHANGELOG.md`).
 - v0.7.1 is merged into `main` and deployed (Dec 31, on Swagatam's word): inside runs fixed, run defense stronger.
@@ -9,11 +9,13 @@
 - v0.9.0 is merged into `main` and deployed (Jan 1, on Swagatam's word): Swagatam's patch (Starter game, Break tackles, charged throws, kick meter, play review, sound, upright phones) plus two fixes (`CHANGELOG.md`). The live site loaded the menu, Starter game, Learn to play, Break tackles, Field and Player with no console errors (headless Chromium, Mac GPU). Ask before any further deploy.
 - v0.9.1 is merged into `main` and deployed with 0.10.0 (Jan 1): Break tackles follows the Sound setting, sideways prompts no longer cover players, a stale "Caught!" call is cleared.
 - v0.10.0 is merged into `main` and deployed (Jan 1, on Swagatam's word): 16 pro and 16 college teams, setup screen, stadiums in the home colours, day, twilight and night. `src/teams.js`, `src/look.js`, `src/setup.js`. The baseball game is the reference for menus, venues and lighting. The live site loaded the menu, Starter game, Learn to play, Break tackles, Field and Player with no console errors (headless Chromium, Mac GPU). Ask before any further deploy.
+- v0.10.1: Dig fixed and catch odds lowered a little (`CHANGELOG.md`). Deploy approved by Swagatam for this version (Jan 1).
+- Port 5198 may be held by another game's preview server: run the checks with `PORT=5311 npm run check`.
 - Possible next steps for teams (not asked for yet): team strengths, college rules, helmet logos, team names in the score and commentary.
 - Next session:
-  1. Ask for the play test of 0.10.0 on a real phone, upright and sideways: touch, frame rate, sound, charge and meter speeds, and whether Break tackles is fun.
+  1. Ask for the play test of 0.10.1 on a real phone, upright and sideways: touch, frame rate, sound, charge and meter speeds, and whether Break tackles is fun.
   2. Open question for Swagatam: the Starter game is very easy (a first Safe run with no steering scores for 116 of 200 seeds, and the menu always starts the same seed, where it scores). Make it harder or vary the seed?
-  3. Older tuning, not changed (`node tools/passes.mjs`): Dig gains almost nothing against the six-man rush and is caught 31% of the time.
+  3. Older tuning, not changed (`node tools/passes.mjs`): Sticks and Levels gain about 2 yards against the six-man rush.
   4. Hold phase 3 (full game on screen) until the controls have been play-tested.
 - Still owed by Swagatam: frame rate readings (MacBook Air M2, iPhone 17) and the play test. Ask, do not block on them.
 - Push and merge without asking (Swagatam, Dec 31). Ask before deploying.

@@ -49,7 +49,7 @@ export const OFFENSE_PLAYS = {
   levels: pass('Levels', 'Crossing at two depths.', { 2: 'shallow', 3: 'in', 4: 'in', 5: 'shallow', 1: 'flat' }),
   mesh: pass('Mesh', 'Two men cross underneath.', { 2: 'curl', 3: 'corner', 4: 'drag', 5: 'drag', 1: 'flat' }),
   smash: pass('Smash', 'One short, one deep to the corner.', { 2: 'hitch', 3: 'hitch', 4: 'corner', 5: 'corner', 1: 'flat' }),
-  dig: pass('Dig', 'Medium, across the middle.', { 2: 'in', 3: 'post', 4: 'out', 5: 'in' }, { block: [1] }),
+  dig: pass('Dig', 'Medium, across the middle.', { 2: 'in', 3: 'post', 4: 'angle', 5: 'drag' }, { block: [1] }),
   wheel: pass('Wheel', 'Your runner sneaks up the sideline.', { 2: 'post', 3: 'curl', 4: 'post', 5: 'drag', 1: 'wheel' }),
   flood: pass('Flood', 'Three depths, long.', { 2: 'go', 3: 'post', 4: 'corner', 5: 'out', 1: 'flat' }),
   verticals: pass('Verticals', 'Everyone deep. Risky.', { 2: 'go', 3: 'go', 4: 'seam', 5: 'seam', 1: 'flat' }),

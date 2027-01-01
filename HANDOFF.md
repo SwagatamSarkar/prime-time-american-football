@@ -13,7 +13,7 @@
 - Merged branches were deleted on Jan 1; only `main` remains.
 - Port 5198 may be held by another game's preview server: run the checks with `PORT=5311 npm run check`.
 - Possible next steps for teams (not asked for yet): team strengths, college rules, helmet logos, team names in the score and commentary.
-- v0.10.2 is merged into `main`, **not deployed**: Sticks and Levels fixed, computer coach runs more (`CHANGELOG.md`).
+- v0.10.2 is merged into `main` and deployed (Jan 1, on Swagatam's word): Sticks and Levels fixed, computer coach runs more (`CHANGELOG.md`). The live site loaded the menu, Starter game, Learn to play, Break tackles, Field and Player with no console errors (headless Chromium, Mac GPU). Ask before any further deploy.
 - **Play test notes (Swagatam, Jan 1, on the live 0.10.1). This is the next work:**
   1. Intro and splash screen: upgrade to the new style used in the other games (baseball is the reference).
   2. In-game sounds are too arcade-like.

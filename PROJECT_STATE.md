@@ -1,13 +1,13 @@
 # Project state
-v0.12.0 (live), engine v0.27.0. See `HANDOFF.md` for next steps.
+v0.13.0 (merged, not deployed; the live site has 0.12.0), engine v0.27.0. See `HANDOFF.md` for next steps.
 
 ## Roadmap (phases from `docs/Plan.md`)
 | Phase | Status | Left |
 | --- | --- | --- |
 | 1. Figures, field, frame rate | Built; gate open | Frame rate readings from the MacBook Air M2 and iPhone 17 |
-| 2. One playable drive | Guided offense and defense, with prompts | Play test notes of Jan 1: kick view and camera done (0.11.0), players and running (0.12.0); broadcast depth, sound, intro, tournament left (see `HANDOFF.md`) |
+| 2. One playable drive | Guided offense and defense, with prompts | Play test notes of Jan 1: kick view and camera done (0.11.0), players and running (0.12.0), broadcast depth (0.13.0); sound, intro, tournament left (see `HANDOFF.md`) |
 | 3. Full game | Rules and computer play built, not on screen; tutorial started | A full game on screen, rules guide, practice |
-| 4. Broadcast | First stadium and crowd | More stadiums, crowd reactions, score bug, replays, sound, win probability |
+| 4. Broadcast | First stadium and crowd | Score bug, replays and cards built (0.13.0). Left: more stadiums, crowd reactions, sound, win probability |
 | 5. Release | Not started | Review, fixes, public release, portal build |
 | 6. Season | Not started | |
 | 7. College football | Teams only, playing by pro rules | College rules |
@@ -16,6 +16,7 @@ v0.12.0 (live), engine v0.27.0. See `HANDOFF.md` for next steps.
 | What | Where |
 | --- | --- |
 | Starter game | `src/lesson.js`, `src/learn.js` |
+| Score bug, banners, cards, replay, cutaways | `src/tv.js`, `src/graphics.js`, `src/replay.js`, `src/names.js` |
 | 32 teams, setup screen, day to night | `src/teams.js`, `src/setup.js`, `src/look.js` |
 | Break tackles | `src/dodge.js`, `src/dodgeview.js` |
 | Throw and kick meters, play review, smooth drawing, sound | `src/meters.js`, `src/commentary.js`, `src/smooth.js`, `src/sound.js` |

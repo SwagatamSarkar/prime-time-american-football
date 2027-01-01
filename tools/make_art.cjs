@@ -29,7 +29,7 @@ const banner = (frame, logo) => `<!doctype html><meta charset="utf-8"><style>
     return p;
   }
   const save = async (p, name, opts = {}) => { await p.screenshot({ path: `${SHOTS}/${name}.jpg`, type: 'jpeg', quality: 86, ...opts }); console.log('wrote', name); };
-  const press = async (p, id) => { await p.evaluate((i) => document.querySelector(`#choices button[data-id="${i}"]`).click(), id); await p.clock.runFor(50); };
+  const press = async (p, id) => { await p.evaluate(() => { const s = document.getElementById('skip'); if (s && !s.hidden) s.click(); }); await p.evaluate((i) => document.querySelector(`#choices button[data-id="${i}"]`).click(), id); await p.clock.runFor(50); };
   const until = async (p, done) => { for (let i = 0; i < 200; i++) { if (done(await p.evaluate(() => window.__football.lesson()))) return; await p.clock.runFor(100); } throw new Error('timed out'); };
   const bare = (p) => p.addStyleTag({ content: '#ui { display: none !important; }' });
 
@@ -50,6 +50,24 @@ const banner = (frame, logo) => `<!doctype html><meta charset="utf-8"><style>
   await press(p, 'next'); await p.evaluate(() => window.__football.setDrive({ ballOn: 70, down: 1, toGo: 10 })); await p.clock.runFor(50);
   await press(p, 'pass'); await p.clock.runFor(1500); await press(p, 'go'); await p.clock.runFor(1500);
   await save(p, 'learn-pass');
+  await p.context().close();
+
+  // the broadcast: a touchdown from a yard out (played again until the run gets in), its close-up and its replay
+  p = await page('view=learn');
+  await press(p, 'start');
+  const tv = () => p.evaluate(() => window.__football.lesson().tv);
+  let big = false;
+  for (let n = 0; n < 8 && !big; n++) {
+    if (n) await press(p, 'next');
+    await p.evaluate(() => window.__football.setDrive({ ballOn: 99, down: 1, toGo: 1, phase: 'down', poss: 0 })); await p.clock.runFor(50);
+    await press(p, 'run'); await p.clock.runFor(800); await press(p, 'go'); await p.keyboard.down('ArrowUp'); await until(p, (v) => v.mode === 'after'); await p.keyboard.up('ArrowUp');
+    big = !!(await tv());
+  }
+  if (!big) errors.push('no touchdown for the broadcast pictures');
+  else {
+    await until(p, (v) => v.tv === 'close'); await p.clock.runFor(1000); await save(p, 'close-up', { animations: 'disabled' });
+    await until(p, (v) => v.tv === 'replay'); await p.clock.runFor(1500); await save(p, 'replay', { animations: 'disabled' });
+  }
   await p.context().close();
 
   for (const [name, query, size] of [['player', 'view=sample&pose=stand&turn=0.5', { width: 640 }], ['player-back', 'view=sample&pose=stand&turn=2.7', { width: 640 }], ['high-view', 'view=field&cam=high']]) {

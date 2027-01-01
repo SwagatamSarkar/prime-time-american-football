@@ -7,7 +7,7 @@ const SIZES = [[844, 390], [844, 340], [667, 375], [667, 325], [932, 430], [568,
 const faults = (page) => page.evaluate(() => {
   // the setup screen covers the menu, so only its own controls count while it is open
   const root = document.getElementById('setup').hidden ? '.ui' : '#setup';
-  const els = [...document.querySelectorAll(`${root} h1, ${root} button, ${root} select, ${root} p`)].filter((e) => e.getClientRects().length);
+  const els = [...document.querySelectorAll(`${root} h1, ${root} button, ${root} select, ${root} p, ${root} #bug`)].filter((e) => e.getClientRects().length);
   const out = [], boxes = els.map((e) => [e.textContent.trim().slice(0, 30), e.getBoundingClientRect(), e]);
   for (const [name, r, e] of boxes) {
     if (r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) out.push(`off screen: ${name}`);

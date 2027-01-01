@@ -3,7 +3,15 @@
 import * as THREE from 'three';
 import { createField } from './view.js';
 import { createTeams } from './team.js';
-import { frameShot, kickShot, closeCamera } from './director.js';
+import { frameShot, kickShot, closeCamera, replayShot, postsShot, closeUp, clearYaw, openingShot } from './director.js';
+import { createRecorder } from './replay.js';
+import { createGraphics } from './graphics.js';
+import { spot, downText, bigPlay, scored, heroOf, createStats, addPlay, statRows, driveRows, replayPlan } from './tv.js';
+import { playerName } from './names.js';
+import { acceptFoul } from './coach.js';
+import { penaliseReturn } from './rules/penalties.js';
+import { CHEER } from './actions.js';
+import { TIMES } from './teams.js';
 import { NFL } from './rules/nfl.js';
 import { YARD } from './playbook.js';
 import { stepPlay, openness, nearestDefender, ballPosition, STEP } from './play.js';
@@ -20,6 +28,9 @@ import { fieldGoalDistance } from './kicks.js';
 import { review } from './commentary.js';
 import { createStop, stopMenu, beginStop, finishStop, stopSituation } from './stop.js';
 
+const ROLES = { QB: 'Quarterback', RB: 'Running back', WR: 'Receiver', TE: 'Tight end', LT: 'Left tackle', LG: 'Left guard', C: 'Center', RG: 'Right guard', RT: 'Right tackle', DE: 'Defensive end', DT: 'Defensive tackle', LB: 'Linebacker', NB: 'Defensive back', CB: 'Cornerback', S: 'Safety' };
+// seconds the end of a big play is watched before the broadcast cuts away; a kick needs longer to come down
+const HOLD = 1.6, HOLD_KICK = 2.4, CLOSE = 2.2, OPENING = 3.5;
 const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], a: [-1, 0], d: [1, 0], w: [0, 1], s: [0, -1] };
 
 export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = false, match, onTeams }) {
@@ -62,13 +73,16 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
   let drag = null, stick = null, throwTo, held = new Set();
   let before = null, charge = null, throwPower, meter = null, wasNow = false;
   const sound = createSound();
+  // the broadcast: `tv` is the sequence after a play ({ stage: 'hold' | 'close' | 'replay' }), `last` what it can show again
+  const gfx = createGraphics($), rec = createRecorder();
+  let stats = createStats(), tv = null, last = null, opening = null, marks = {}, since = 0;
   let seen = {};
   let shown = 0; // seconds the review has been up, until it has picked its side of the screen
   const showReview = (v) => {
     const rows = (list, cls, sign) => list.map((t) => `<p class="${cls}">${sign} ${t}</p>`).join('');
     $('review').innerHTML = v ? rows(v.good, 'good', '✓') + rows(v.bad, 'bad', '✗') + (v.tip ? `<p class="tip">Next time: ${v.tip}</p>` : '') : '';
     $('review').hidden = !v;
-    $('review').classList.remove('right'); shown = 0;
+    $('review').classList.remove('right', 'low', 'short'); shown = 0;
   };
   let side = 'offense', control = 4, dive = false, seenThrow, seenCatch;
   const defending = () => side === 'defense';
@@ -100,7 +114,6 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
   function controls() {
     if (mode === 'meter') return help([touch ? 'TAP' : 'Space', meter.stage === 'idle' ? 'start the kick' : meter.stage === 'power' ? 'set power in the green' : 'stop in the green']);
     if (mode === 'ready') return help([touch ? 'TAP' : 'Space', play.kind === 'scrimmage' ? 'snap the ball' : 'kick']);
-    if (mode === 'after') return help([touch ? 'TAP' : 'Space', 'next']);
     if (mode !== 'live' || play.kind !== 'scrimmage') return help();
     if (passing()) return help([touch ? 'HOLD' : 'HOLD 1–5', touch ? 'on a receiver' : 'picks a receiver'], [touch ? 'LIFT' : 'LET GO', 'to throw when the bar is green']);
     if (defending() && play.carrier?.side !== 'defense') return help([touch ? 'DRAG' : '← ↑ → ↓', 'chase'], [touch ? 'DIVE' : 'Space', 'dive'], [touch ? 'SWITCH' : 'Q', 'change player']);
@@ -175,6 +188,7 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     if (calling && !wasNow) sound.play('now');
     wasNow = calling;
     controls(); meters();
+    $('learn').classList.toggle('live', mode === 'live'); // a short screen puts the score bug away while the ball is live
     const holding = pushed() ? arrows(pushed()) : [];
     $('keys').hidden = !live || passing();
     for (const k of keycaps) { k.classList.toggle('held', holding.includes(k.dataset.k)); k.classList.toggle('hint', wanted.includes(k.dataset.k)); }
@@ -213,6 +227,18 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     scrimmage.visible = target.visible = !goal;
     scrimmage.position.z = (s.ballOn - origin) * YARD;
     target.position.z = (Math.min(100, s.ballOn + s.toGo) - origin) * YARD;
+    bug();
+  }
+
+  /** The score bug: the visitors first, as on television. */
+  function bug() {
+    const s = lesson.state, clubs = [match.mine, match.theirs], abbr = [clubs[s.poss].abbr, clubs[1 - s.poss].abbr];
+    const order = match.atHome ? [1, 0] : [0, 1];
+    gfx.bug({
+      sides: order.map((i) => ({ team: clubs[i], score: s.score[i], ball: !lesson.over && s.poss === i })),
+      down: lesson.over ? 'Drive over' : downText(s),
+      spot: lesson.over || s.phase !== 'down' ? null : spot(s.ballOn, abbr),
+    });
   }
 
   function drawPaths() {
@@ -242,28 +268,48 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     const [x, , z] = play ? ballPosition(play) : [0, 0, 0];
     field.ball.position.set(x * YARD, 0.09, z0 + z * YARD);
     view.reset(teams.players); cut = true; kicked = null; field.ball.scale.setScalar(1.8);
+    const size = sizeNow();
+    for (const t of teams.players) t.player.resize(size);
+    rec.begin([...teams.players.flatMap((t) => [t.player.figure.root, t.player.figure.body]), field.ball, ...view.trail]);
+    marks = { throw: null, catch: null, whistle: null }; since = 0;
   }
 
   function showMenu() {
     feedbackFor = 0; $('feedback').textContent = ''; // a call from the last play does not carry over
-    mode = 'menu'; play = null; showReview(null);
+    mode = 'menu'; play = null; showReview(null); offAir(); last = null;
     drawPaths(); lines(); place();
     const m = defending() ? stopMenu(lesson) : menu(lesson);
     const other = lesson.over && !starter ? [{ id: defending() ? 'start' : 'defend', label: defending() ? 'Play offense' : 'Play defense' }] : [];
     if (lesson.over) other.push({ id: 'teams', label: 'Change teams' });
     say(where(), message ? `${message} ${m.text}` : m.text, [...m.choices, ...other]);
+    if (lesson.over && stats.team.plays) {
+      const club = side === 'offense' ? match.mine : match.theirs, points = lesson.state.score[side === 'offense' ? 0 : 1];
+      gfx.title({ team: club, title: 'Drive summary', sub: `${club.nick} · ${points} point${points === 1 ? '' : 's'}`, stats: driveRows(stats) });
+    }
     message = '';
   }
 
   function startDrive(to, n = seed) {
     side = to; seed = n;
     lesson = defending() ? createStop(n) : createLesson(n, { starter });
-    play = null;
+    play = null; stats = createStats();
     dress(side);
     showMenu();
+    // the opening: down from over the stadium, with who is playing
+    opening = 0;
+    gfx.title({ team: match.host, title: `${match.visitor.nick} at ${match.host.nick}`, sub: `${match.host.venue} · ${TIMES[match.time]}` });
+  }
+
+  /** Back to the ordinary picture: no banner, card or replay. */
+  function offAir() {
+    unhide(); rec.stop(); tv = null; opening = null;
+    $('skip').hidden = true;
+    gfx.banner(null); gfx.hideCard(); gfx.replay(false); $('learn').classList.remove('onair');
   }
 
   function act(id) {
+    if (opening !== null) { opening = null; gfx.hideCard(); cut = true; }
+    if (id === 'replay') return showReplay();
     if (id === 'teams') return onTeams();
     if (id === 'start') return startDrive('offense');
     if (id === 'defend') return startDrive('defense');
@@ -284,7 +330,7 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
       say(where(), hint(), buttons);
       return;
     }
-    charge = null; throwPower = undefined; meter = null; seen = {}; showReview(null);
+    charge = null; throwPower = undefined; meter = null; seen = {}; showReview(null); offAir(); last = null;
     play = defending() ? beginStop(lesson, id) : begin(lesson, id);
     if (!play) return showMenu(); // they punted: the drive is over
     mode = 'ready'; throwTo = undefined; stick = null; dive = false; seenThrow = seenCatch = undefined; control = 4; couldDive = dived = false; feedbackFor = cutting = 0; pick = undefined;
@@ -324,6 +370,7 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
   const down = (e) => {
     sound.unlock();
     if (mode === 'meter') { strike(); return; }
+    if (tv) { finishShow(); lines(); return; }
     if (passing()) { const a = nearestOnScreen(receivers(), e, 80); if (a) { startCharge(a.i, `p${e.pointerId}`); return; } }
     drag ??= { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
   };
@@ -347,6 +394,7 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     // with the playbook open, keys belong to its buttons
     if (!$('book').hidden) { if (e.key === 'Escape') closeBook(); return; }
     sound.unlock();
+    if (tv && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); if (!e.repeat) { finishShow(); lines(); } return; }
     if (mode === 'meter' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) strike(); return; }
     if ((e.key === ' ' || e.key === 'Enter') && defending() && mode === 'live') { e.preventDefault(); if (!e.repeat) act('dive'); return; }
     if (e.key === ' ' || e.key === 'Enter') { if (e.target.tagName !== 'BUTTON') { e.preventDefault(); $('choices').querySelector('.main')?.click(); } return; }
@@ -358,6 +406,7 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
   const keyUp = (e) => { release(e.key); held.delete(e.key); };
   // a window that loses focus never hears the key or finger lift
   const lost = () => { charge = null; held.clear(); };
+  $('skip').onclick = () => { if (tv) { finishShow(); lines(); } };
   const events = [[dom, 'pointerdown', down], [dom, 'pointermove', moved], [dom, 'pointerup', up], [dom, 'pointercancel', up], [window, 'keydown', keyDown], [window, 'keyup', keyUp], [window, 'blur', lost]];
   for (const [el, name, fn] of events) el.addEventListener(name, fn);
 
@@ -404,26 +453,139 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     if (play.done) {
       mode = 'after'; charge = null;
       const r = play.done;
-      sound.play(r.td || r.good ? 'score' : r.incomplete || r.good === false ? 'miss' : 'hit');
-      if (!r.td) sound.play('whistle');
+      const td = scored(r);
+      sound.play(td || r.good ? 'score' : r.incomplete || r.good === false ? 'miss' : 'hit');
+      if (!td) sound.play('whistle');
       if (!play.done.incomplete) field.cheer();
       if (couldDive && !dived) feedback({ good: false, text: 'Too late: dive when the button flashes.' });
+      const before = lesson.state;
+      const foul = !!r.foul && before.phase === 'down' && acceptFoul(before, penaliseReturn(r));
       message = defending() ? finishStop(lesson, play) : finish(lesson, play);
-      say(where(), message, [{ id: 'next', label: 'Next' }]);
-      message = '';
       // the yards for the offense, from where the play started to where it ended
-      showReview((r.type === 'pat' || r.type === 'fieldgoal') && !seen.kick ? null : review(r, r.end - play.ballOn, side, seen));
+      const gain = r.end - play.ballOn, after = lesson.state;
+      const first = !foul && play.kind === 'scrimmage' && after.phase === 'down' && after.down === 1 && after.poss === before.poss && gain >= before.toGo - 0.01;
+      addPlay(stats, play, { foul, first });
+      const big = bigPlay(r, gain, foul), offense = before.poss === 0 ? match.mine : match.theirs, defense = before.poss === 0 ? match.theirs : match.mine;
+      const hero = foul ? null : heroOf(play) ?? (play.passed && r.incomplete ? 0 : null);
+      last = {
+        text: message, big, hero, side: big && (big.good ? offense : defense),
+        review: (r.type === 'pat' || r.type === 'fieldgoal') && !seen.kick ? null : review(foul ? r : { ...r, td }, gain, side, seen),
+        card: hero === null ? null : cardFor(hero, hero < 11 ? offense : defense),
+        kick: play.kind === 'fieldgoal',
+      };
+      marks.whistle = rec.time; since = 0;
+      message = '';
       lines();
+      if (first) gfx.flash('First down');
+      if (big) {
+        tv = { stage: 'hold', t: 0 };
+        gfx.banner(big, last.side);
+        $('banner').classList.toggle('low', !last.kick); // upright: over the posts' sky on a kick, else under the players
+        $('learn').classList.add('onair');
+        say(where(), last.text, []);
+        $('skip').hidden = false;
+      } else finishShow();
     }
   }
 
+  /** The name card of the man in `play.men[i]`, of `club`. */
+  function cardFor(i, club) {
+    const t = teams.players[i], unit = i < 11 ? 'offense' : 'defense';
+    return { team: club, number: t.number, name: playerName(club.id, unit, i % 11).full, role: ROLES[t.at.pos] ?? t.at.pos, stats: statRows(stats, i) };
+  }
+
+  /** The play and the review once the broadcast is done with it: the next play, or the same one again. */
+  function finishShow() {
+    if (!last) return;
+    unhide(); rec.stop(); tv = null; cut = true;
+    $('skip').hidden = true; shown = 0;
+    gfx.banner(null); gfx.replay(false); $('learn').classList.remove('onair');
+    if (last.card) gfx.player(last.card); else gfx.hideCard();
+    showReview(last.review);
+    say(where(), last.text, [{ id: 'next', label: 'Next' }, ...(rec.ready ? [{ id: 'replay', label: 'Replay' }] : [])]);
+  }
+
+  /** Players hidden for the close-up come back. */
+  function unhide() { for (const t of teams.players) t.player.figure.root.visible = t.player.figure.body.visible = true; field.ball.visible = true; }
+
+  /** Cut away to the man who made the play: he stands and raises his arms, seen from where nobody is in the way. */
+  function showClose() {
+    const root = teams.players[last.hero].player.figure.root;
+    const at = [root.position.x, root.position.z], others = teams.players.filter((_, i) => i !== last.hero).map((t) => [t.player.figure.root.position.x, t.player.figure.root.position.z]);
+    tv = { stage: 'close', t: 0, at, yaw: clearYaw(at, others, defending() ? 0 : Math.PI) };
+    // anyone still in the way of the camera sits this shot out
+    const ux = Math.sin(tv.yaw), uz = Math.cos(tv.yaw);
+    teams.players.forEach((t, i) => {
+      const p = t.player.figure.root.position, dx = p.x - at[0], dz = p.z - at[1], along = dx * ux + dz * uz, aside = Math.abs(dx * uz - dz * ux);
+      if (i !== last.hero && along > -0.2 && along < 9 && aside < 0.9 + Math.max(0, along) * 0.15) t.player.figure.root.visible = t.player.figure.body.visible = false;
+    });
+    // and with the man holding it goes the ball
+    const carrier = play.men.indexOf(play.holder);
+    if (carrier >= 0 && !teams.players[carrier].player.figure.root.visible) field.ball.visible = false;
+    cut = true; gfx.banner(null); gfx.wipe(last.side); gfx.player(last.card);
+  }
+
+  function showReplay() {
+    unhide(); $('skip').hidden = false;
+    const key = last.kick ? marks.whistle : marks.catch ?? marks.whistle;
+    const plan = replayPlan({ snap: 0, throw: last.kick ? 0 : marks.throw, key, end: rec.time });
+    if (!rec.play(plan)) return finishShow();
+    tv = { stage: 'replay' };
+    cut = true; showReview(null); gfx.banner(null); gfx.hideCard(); gfx.replay(true); gfx.wipe(last.side ?? match.host);
+    $('learn').classList.add('onair');
+    say(where(), last.text, []);
+  }
+
+  /** Move the sequence after a big play along. */
+  function direct(dt) {
+    if (!tv || tv.stage === 'replay') return;
+    tv.t += dt;
+    if (tv.stage === 'hold' && tv.t >= (last.kick ? HOLD_KICK : HOLD)) { if (last.hero !== null && last.card) showClose(); else showReplay(); }
+    else if (tv.stage === 'close' && tv.t >= CLOSE) showReplay();
+  }
+
+  /** Figures are larger than life, more so on a narrow screen (upright, a pass has to show every receiver). */
+  const sizeNow = () => (camera.aspect < 1 ? (play?.kind === 'scrimmage' && play.O.type === 'pass' && (mode === 'ready' || passing()) ? 1.75 : 1.35) : 1.15);
+
+  function aim(to, dt) {
+    const k = cut ? 1 : 1 - Math.exp(-dt * to.pace);
+    camera.position.lerp(at.set(...to.position), k); look.lerp(at.set(...to.target), k); cut = false;
+    camera.lookAt(look);
+    field.sun.position.z = -13 + look.z; field.sun.target.position.z = look.z;
+  }
+
+  /** The recording played back, from a low camera of its own. Nothing else on the field moves. */
+  function animateReplay(dt) {
+    for (const m of [...rings, mine, landing, mark, paths, scrimmage, target]) m.visible = false;
+    const on = rec.step(dt), ball = field.ball.position;
+    const posts = offset() + (NFL.field.length + NFL.field.endZone - play.ballOn) * YARD;
+    const way = play.holder?.side === 'defense' ? -1 : 1;
+    aim({ ...(last.kick ? postsShot(ball, posts, camera.aspect) : replayShot(ball, camera.aspect, { way, side: ball.x > 0 ? -1 : 1, limit: way > 0 ? posts - 2 : Infinity })), pace: 7 }, dt);
+    if (!on) { finishShow(); lines(); }
+  }
+
+  /** The close-up: the man of the play, over whatever the view drew him doing. */
+  function celebrate(dt) {
+    const t = teams.players[last.hero], root = t.player.figure.root;
+    root.position.set(tv.at[0], 0, tv.at[1]); root.rotation.set(0, tv.yaw, 0);
+    t.player.pose(CHEER, dt);
+    if (play.men[last.hero] === play.holder) { root.updateMatrixWorld(true); field.ball.position.copy(root.localToWorld(at.set(-0.5, 2.08, 0.1))); }
+  }
+
   function animate(dt) {
+    if (tv?.stage === 'replay') return animateReplay(dt);
     const z0 = offset(), live = mode === 'live' || mode === 'after';
     if (live && play) view.update(play, teams.players, { dt: mode === 'live' ? dt * rate() : dt, z0, over: mode === 'after', stands: lesson.state.phase === 'try' });
     else if (mode === 'menu' || mode === 'intro' || mode === 'meter') for (const t of teams.players) t.player.pose(poseFor({ stance: t.at.stance }), dt);
 
+    if (tv?.stage === 'close') celebrate(dt);
+    // record the play, and enough of what follows it
+    if (mode === 'live') rec.record(dt * rate());
+    else if (mode === 'after' && (since += dt) <= (last?.kick ? HOLD_KICK : HOLD)) rec.record(dt);
+
     mark.position.set(field.ball.position.x, 0.025, field.ball.position.z);
-    mark.visible = !!play?.holder || mode === 'menu' || mode === 'intro';
+    mark.visible = !!play?.holder && tv?.stage !== 'close' || mode === 'menu' || mode === 'intro';
+    if (tv?.stage === 'close') { scrimmage.visible = target.visible = false; } else if (mode === 'after' && !lesson.over && lesson.state.phase === 'down') scrimmage.visible = target.visible = true;
 
     const open = passing();
     receivers().forEach((a, i) => {
@@ -440,21 +602,36 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     if (landing.visible && !charge) landing.position.set(play.air.f.to[0] * YARD, 0.035, z0 + play.air.f.to[1] * YARD);
     paths.visible = mode === 'ready' || (mode === 'live' && play.t < 1);
 
-    // bigger figures than life, more so on a narrow screen
-    // (upright, a pass has to show every receiver, so the camera cannot come closer: the figures grow instead)
-    const size = camera.aspect < 1 ? (play?.kind === 'scrimmage' && play.O.type === 'pass' && (mode === 'ready' || passing()) ? 1.75 : 1.35) : 1.15;
+    const size = sizeNow();
     for (const t of teams.players) t.player.resize(size);
     // move to the shot for this moment
-    const to = shot(), k = cut ? 1 : 1 - Math.exp(-dt * to.pace);
-    camera.position.lerp(at.set(...to.position), k); look.lerp(at.set(...to.target), k); cut = false;
-    camera.lookAt(look);
-    // once the camera has moved to the end of the play, the review goes to whichever side hides fewer players
-    if (shown < 1 && !$('review').hidden && play && (shown += dt) >= 1) {
-      const r = $('review').getBoundingClientRect(), spots = play.men.map(project);
-      const behind = (left) => spots.filter((p) => p.x >= left && p.x <= left + r.width && p.y >= r.top && p.y <= r.bottom).length;
-      $('review').classList.toggle('right', behind(innerWidth - r.right) < behind(r.left));
+    let to = shot();
+    if (opening !== null) {
+      to = { ...openingShot(to, Math.min(1, opening / (OPENING - 0.5))), pace: 20 };
+      if ((opening += dt) >= OPENING) { opening = null; gfx.hideCard(); }
     }
-    field.sun.position.z = -13 + look.z; field.sun.target.position.z = look.z;
+    if (tv?.stage === 'close') to = { ...closeUp(tv.at, tv.yaw, camera.aspect, Math.min(1, tv.t / CLOSE)), pace: 20 };
+    aim(to, dt);
+    // once the camera has moved to the end of the play, the review goes to whichever side hides fewer players
+    if (shown < 1 && mode === 'after' && !tv && play && (shown += dt) >= 1) {
+      const spots = play.men.map(project);
+      // the review also has a lower place (upright) and a shorter form without its tip; the card has a short form too, and stays away if nowhere is clear
+      const places = { card: ['', 'right', 'short', 'short right', 'away'], review: ['', 'right', 'low', 'low right', 'short', 'short right'] };
+      for (const [id, options] of Object.entries(places)) {
+        const el = $(id);
+        if (el.hidden) continue;
+        const covered = (option) => {
+          el.classList.remove('right', 'low', 'short');
+          if (option) el.classList.add(...option.split(' '));
+          if (option === 'away') return 0;
+          const r = el.getBoundingClientRect();
+          return spots.filter((p) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom).length;
+        };
+        let best = '', least = Infinity;
+        for (const option of options) { const n = covered(option); if (n < least) { best = option; least = n; } if (!n) break; }
+        covered(best);
+      }
+    }
   }
 
   /** Where the camera wants to be now: { position, target, pace }. */
@@ -512,33 +689,36 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
   const versus = `${teamName(match.mine)} vs ${teamName(match.theirs)}, at ${match.host.venue}.`, change = { id: 'teams', label: 'Change teams' };
   if (starter) say('Starter game', `${versus} One drive to win it. You have 4 tries to gain 10 yards, and any points win. We will tell you what works as you go.`, [{ id: 'start', label: 'Start the drive' }, change]);
   else say('Learn to play', `${versus} ${INTRO.join(' ')} Or play defense and stop them doing it.`, [{ id: 'start', label: 'Play offense' }, { id: 'defend', label: 'Play defense' }, change]);
-  lines(); place();
+  offAir(); lines(); place();
 
   return {
     scene: field.scene, camera,
     update(dt) {
       if (charge) charge.t += dt;
       if (mode === 'meter') stepMeter(meter, dt);
-      const caught = play?.caughtAt;
+      const caught = play?.caughtAt, thrown = play?.passed;
       if (mode === 'live') step(dt);
+      if (play && !thrown && play.passed) marks.throw = rec.time;
+      if (play && play.caughtAt !== caught && play.passed) marks.catch = rec.time;
       if (play && play.caughtAt !== caught && play.passed && !play.turnover) { sound.play('catch'); if (!defending()) feedback({ good: true, text: 'Caught! Now run.' }); }
       // draw part way between the last two steps, so movement is smooth
       const undo = mode === 'live' && before ? between(play, before, Math.min(1, acc / STEP)) : null;
       animate(dt); prompts(dt);
       undo?.();
+      direct(dt);
     },
     resize: frame,
     /** For the browser checks: move the drive to another spot or try, then show the menu for it. */
     set(patch) { Object.assign(lesson.state, patch); lesson.learned = { run: true, pass: true }; showMenu(); },
     /** For the browser checks. */
-    info: () => ({ ball: (({ x, y }) => [x, y])(onto(field.ball.position)), mode, side, control: play?.d && defending() ? project(play.d[control]) : null, t: play?.t ?? 0, ballOn: lesson.state.ballOn, over: !!lesson.over, thrown: !!play?.passed, men: play ? play.men.map(project).map(({ x, y }) => [x, y]) : [], receivers: receivers().map(project).map(({ x, y }) => [x, y]), meter: mode === 'meter' ? meter.stage : null, charging: !!charge, kind: play?.kind }),
+    info: () => ({ ball: (({ x, y }) => [x, y])(onto(field.ball.position)), mode, side, control: play?.d && defending() ? project(play.d[control]) : null, t: play?.t ?? 0, ballOn: lesson.state.ballOn, over: !!lesson.over, thrown: !!play?.passed, tv: tv?.stage ?? (opening !== null ? 'open' : null), men: play ? play.men.map(project).map(({ x, y }) => [x, y]) : [], receivers: receivers().map(project).map(({ x, y }) => [x, y]), meter: mode === 'meter' ? meter.stage : null, charging: !!charge, kind: play?.kind }),
     sound,
     dispose() {
       for (const [el, name, fn] of events) el.removeEventListener(name, fn);
       for (const m of paths.children) m.geometry.dispose();
       for (const m of [scrimmage, target, mark, mine, landing, ...rings]) field.scene.remove(m);
       scrimmage.geometry.dispose(); target.geometry.dispose(); ringGeo.dispose(); mark.geometry.dispose();
-      closeBook(); cue(''); help(); showReview(null); $('meter').hidden = true; sound.dispose(); $('feedback').textContent = ''; $('tags').replaceChildren(); $('keys').hidden = true;
+      offAir(); gfx.clear(); closeBook(); cue(''); help(); showReview(null); $('meter').hidden = true; sound.dispose(); $('feedback').textContent = ''; $('tags').replaceChildren(); $('keys').hidden = true;
       teams.dispose(); field.dispose();
     },
   };

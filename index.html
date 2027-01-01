@@ -84,8 +84,31 @@
   #dodgeSprint i { display: block; height: 100%; background: #63f08a; }
   .dodgeCard { position: fixed; left: 50%; top: 50%; translate: -50% -50%; width: min(88vw, 460px); background: rgba(8, 16, 30, 0.92); border-radius: 14px; padding: 14px 18px; text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; }
   .dodgeCard b { font-size: clamp(17px, 5vh, 24px); }
-  #rotate { position: fixed; inset: 0; z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #0b1626; text-align: center; padding: 24px; }
-  @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+  #help { position: fixed; left: 50%; translate: -50% 0; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 48px); display: flex; gap: 14px; white-space: nowrap; background: rgba(8, 16, 30, 0.88); border-radius: 10px; padding: 6px 12px; font-weight: 700; font-size: clamp(13px, 3.8vh, 18px); pointer-events: none; }
+  #help span { display: flex; gap: 6px; align-items: center; }
+  #help kbd { font: 800 1em system-ui, sans-serif; background: #ffd21f; color: #14161a; border-radius: 6px; padding: 2px 8px; }
+  #meter { position: fixed; left: 50%; translate: -50% 0; top: 56%; width: min(60vw, 460px); text-align: center; font-weight: 900; text-shadow: 0 2px 6px #000; pointer-events: none; }
+  #meterBar { position: relative; height: 22px; background: rgba(8, 16, 30, 0.9); border: 2px solid #fff; border-radius: 12px; overflow: hidden; }
+  #meterZone { position: absolute; top: 0; bottom: 0; background: #37e05a; }
+  #meterMark { position: absolute; top: 0; bottom: 0; width: 6px; translate: -3px 0; background: #ffd21f; box-shadow: 0 0 4px 2px #000; }
+  #keys { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 96px) !important; }
+  #review { position: fixed; left: 50%; translate: -50% 0; top: 44%; max-width: min(80vw, 460px); width: max-content; background: rgba(8, 16, 30, 0.9); border-radius: 12px; padding: 8px 16px; font-weight: 700; font-size: clamp(13px, 3.8vh, 18px); pointer-events: none; }
+  #review .good { color: #63f08a; }
+  #review .bad { color: #ff9a6b; }
+  #review .tip { color: #ffd21f; margin-top: 3px; }
+  /* an upright screen: fewer columns, and the bars wrap */
+  @media (orientation: portrait) {
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #logo { max-height: 22vh; }
+    #help { flex-wrap: wrap; justify-content: center; white-space: normal; width: 94vw; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 96px); font-size: 14px; }
+    #learn > .row { flex-wrap: wrap; }
+    #meter { width: 82vw; top: 66%; }
+    #review { width: 86vw; max-width: 86vw; top: 40%; font-size: 15px; }
+    #learn .panel { font-size: 14px; }
+    #bookPlays, #bookPlays:has(.play:nth-child(6):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #keys { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 170px) !important; }
+    #dodgeScore { font-size: 12px; }
+  }
   @media (max-height: 400px) { button, select { padding: 5px 10px; min-height: 34px; font-size: 13px; } }
 </style>
 </head>
@@ -95,9 +118,9 @@
   <div id="home">
     <h1 aria-label="Prime Time American Football"><svg id="logo" viewBox="20 0 960 450" aria-hidden="true"></svg></h1>
     <div class="cards">
-      <button id="toDodge" class="card main"><b>Break tackles</b><span>New: swipe to dodge</span></button>
+      <button id="toStarter" class="card main"><b>Starter game</b><span>One drive to win</span></button>
       <button id="toLearn" class="card"><b>Learn to play</b><span>A guided first drive</span></button>
-      <button class="card" disabled><b>Quick game</b><span>Coming soon</span></button>
+      <button id="toDodge" class="card"><b>Break tackles</b><span>New: swipe to dodge</span></button>
       <button id="toSample" class="card"><b>Player</b><span>Kit and poses</span></button>
       <button id="toField" class="card"><b>Field</b><span>Line-up and frame rate</span></button>
     </div>
@@ -106,9 +129,12 @@
   </div>
   <div id="learn" hidden>
     <div id="book" hidden><div id="bookTabs"></div><div id="bookPlays"></div></div>
-    <div class="head"><button id="learnBack">Menu</button><div class="panel"><strong id="situation"></strong><p id="coach" aria-live="polite"></p></div></div>
+    <div class="head"><button id="learnBack">Menu</button><button id="sound" aria-pressed="true">Sound</button><div class="panel"><strong id="situation"></strong><p id="coach" aria-live="polite"></p></div></div>
     <div class="row" id="choices"></div>
     <p id="cue" aria-live="polite"></p><p id="feedback" aria-live="polite"></p><div id="tags"></div>
+    <div id="meter" hidden><div id="meterBar"><i id="meterZone"></i><b id="meterMark"></b></div><span id="meterLabel"></span></div>
+    <div id="help" hidden></div>
+    <div id="review" aria-live="polite" hidden></div>
     <div id="keys" hidden><kbd data-k="up">↑</kbd><kbd data-k="left">←</kbd><kbd data-k="down">↓</kbd><kbd data-k="right">→</kbd></div>
   </div>
   <div id="dodge" hidden>
@@ -133,7 +159,6 @@
     <p id="readout">measuring…</p>
   </div>
 </div>
-<div id="rotate"><h1>Turn your phone</h1><p>This game plays sideways.</p></div>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

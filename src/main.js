@@ -30,6 +30,7 @@ const write = (v) => { try { localStorage.setItem('football-quality', v); } catc
 
 const state = {
   screen: ['sample', 'field', 'learn', 'dodge'].includes(q.get('view')) ? q.get('view') : 'home',
+  starter: q.has('starter'),
   cam: q.get('cam') === 'high' ? 'high' : 'play',
   pose: POSES[q.get('pose')] ? q.get('pose') : 'stand',
   build: BUILDS[q.get('build')] ? q.get('build') : 'qb',
@@ -103,7 +104,7 @@ function applyTier() {
 /** Build what the screen on show needs. */
 function enter() {
   if (state.screen === 'dodge') { if (!dodge) dodge = createDodge({ dom: renderer.domElement, shop, low: tier() === 'low', high: tier() === 'high', lod: lodFor(tier()) }); dodge.resize(); return; }
-  if (state.screen === 'learn') { if (!learn) learn = createLearn({ dom: renderer.domElement, shop, low: tier() === 'low', high: tier() === 'high', lod: lodFor(tier()) }); learn.resize(); return; }
+  if (state.screen === 'learn') { if (!learn) learn = createLearn({ starter: state.starter, dom: renderer.domElement, shop, low: tier() === 'low', high: tier() === 'high', lod: lodFor(tier()) }); learn.resize(); $('sound').setAttribute('aria-pressed', learn.sound.on); return; }
   if (state.screen === 'field' || state.screen === 'home') { if (!field) buildField(); frameField(); } else if (!player) { build(); frameCamera(); }
 }
 
@@ -167,13 +168,13 @@ const choices = (host, table, key) => {
 choices('poses', POSES, 'pose');
 choices('builds', BUILDS, 'build');
 
-async function go(screen) {
+function go(screen) {
   state.screen = screen; enter(); show(); restartStats();
-  // Android can hold landscape in full screen; Safari on iPhone cannot, so the "turn your phone" screen covers that.
-  if (phone) try { await document.documentElement.requestFullscreen?.(); await window.screen.orientation?.lock?.('landscape'); } catch { /* not supported */ }
 }
-$('toLearn').onclick = () => go('learn');
+$('toLearn').onclick = () => { state.starter = false; go('learn'); };
+$('toStarter').onclick = () => { state.starter = true; go('learn'); };
 $('learnBack').onclick = () => { dropLearn(); home(); };
+$('sound').onclick = () => { learn.sound.unlock(); $('sound').setAttribute('aria-pressed', learn.sound.toggle()); };
 $('toDodge').onclick = () => go('dodge');
 $('dodgeBack').onclick = () => { dropDodge(); home(); };
 $('toSample').onclick = () => go('sample');
@@ -214,11 +215,10 @@ if (q.get('ui') === '0') $('ui').hidden = true;
 resize(); applyTier(); enter(); show();
 if (wantsIntro(q, navigator.webdriver)) showIntro(() => {});
 
-const rotate = $('rotate');
 let last = performance.now(), frames = 0;
 renderer.setAnimationLoop((now) => {
   const gap = now - last, dt = Math.min(0.05, gap / 1000); last = now;
-  if (guard.blocked || getComputedStyle(rotate).display !== 'none') return; // paused behind the "turn your phone" screen
+  if (guard.blocked) return;
   const t0 = performance.now();
   if (state.screen === 'learn') { learn.update(dt); renderer.render(learn.scene, learn.camera); }
   else if (state.screen === 'dodge') { dodge.update(dt); renderer.render(dodge.scene, dodge.camera); }

@@ -133,7 +133,8 @@ export function createDodge({ dom, shop, low, high, lod }) {
       stepRun(run, STEP, { move: queued ?? undefined, sprint });
       queued = null;
       for (const e of run.events) {
-        if (e.type === 'move') tone(380, 160, 0.09, 0.08, 'triangle');
+        if (e.type === 'commit') { tone(880, 880, 0.08, 0.18); }
+        else if (e.type === 'move') tone(380, 160, 0.09, 0.08, 'triangle');
         else if (e.type === 'broke') { stop = 0.09; slow = 0.45; shake = 1; tone(150, 40, 0.28, 0.5); navigator.vibrate?.(40); flash(e.perfect ? 'PERFECT! +100' : 'BROKE THE TACKLE +50', true); field.cheer(); }
         else if (e.type === 'tackled') { shake = 1.4; tone(110, 30, 0.4, 0.6); navigator.vibrate?.(90); flash('', false); }
         else if (e.type === 'td') { field.cheer(); tone(440, 880, 0.5, 0.25, 'square'); }
@@ -182,7 +183,7 @@ export function createDodge({ dom, shop, low, high, lod }) {
 
   return {
     scene: field.scene, camera, update,
-    resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); },
+    resize() { camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 60 : 40; camera.updateProjectionMatrix(); },
     info: () => ({ round, y: run.y, over: run.over, broken: run.broken, need: threat(run) ? beats(threat(run).side) : null }),
     dispose() {
       for (const [el, name, fn] of events) el.removeEventListener(name, fn);

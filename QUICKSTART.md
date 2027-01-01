@@ -1,7 +1,7 @@
 # Quickstart
 1. Node 22 or later. `npm install` (`.npmrc` allows the engine's git dependency).
 2. `npm run dev`, then open the address it prints.
-3. Phone: `npm run build && npx vite preview --host`, open the "Network" address on the same Wi-Fi, turn the phone sideways.
+3. Phone: `npm run build && npx vite preview --host`, open the "Network" address on the same Wi-Fi, hold the phone either way.
 
 ## Intro
 Plays on a normal visit. `?intro=off` or `?nosplash` skips it; `?intro=on` forces it.
@@ -14,7 +14,7 @@ Plays on a normal visit. `?intro=off` or `?nosplash` skips it; `?intro=on` force
 
 ## Reading the frame rate
 1. Laptop: `npm run build && npx vite preview --host`, open the "Local" address, choose "Field and formation".
-2. iPhone: same Wi-Fi, open the "Network" address in Safari, turn it sideways. Allow incoming connections if macOS asks.
+2. iPhone: same Wi-Fi, open the "Network" address in Safari. Allow incoming connections if macOS asks.
 3. Turn Low Power Mode off, wait about 10 seconds, then screenshot the box at the bottom left.
 4. On the laptop, also read it with "Full detail" off.
 
@@ -28,7 +28,7 @@ URL options: `?view=sample&pose=stand|ready|three|throw|run&build=qb|skill|line&
 | `npm test` | roster, device tiers, poses, asset manifest, pure-module boundary |
 | `node tools/determinism.mjs`, `node tools/fingerprints.mjs` | seeded output is stable |
 | `node tools/smoke.cjs` | every button, and a lost and restored WebGL context |
-| `node tools/mobile.cjs` | sideways-phone layout at six sizes and two fonts; upright shows "Turn your phone" and pauses |
+| `node tools/mobile.cjs` | phone layout sideways and upright at ten sizes and two fonts |
 | `node tools/shots.cjs` | pictures of the sample in `test-output/shots/` |
 | `node tools/actions.cjs` | pictures of the throw, catch and tackle in `test-output/actions/` (needs no build) |
 | `node tools/rush.mjs` | how often a steered rusher sacks the passer |

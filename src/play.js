@@ -3,7 +3,8 @@
 // Scrimmage plays are here; kicks are in specialteams.js, the players' common moves in agents.js, how a play ends in ending.js.
 import { FORMATIONS } from './playbook.js';
 import { OFFENSE_PLAYS, DEFENSE_PLAYS, route } from './plays.js';
-import { ballAt, gauss, intercept } from './ball.js';
+import { ballAt, gauss, intercept, passTime } from './ball.js';
+import { tolerance } from './meters.js';
 import { STEP, HALF_WIDTH, REACH, DIVE, TUNE, steer, chase, carry, contest, lock, unlock, nearest, dist, runReturn, flag } from './agents.js';
 import { end, takeOver, stepLoose, tackles } from './ending.js';
 import { kickMen, setupKick, moveKick } from './specialteams.js';
@@ -136,7 +137,7 @@ function moveOffense(p, dt, input) {
       continue;
     }
     // he times his run to meet the ball instead of running through the spot
-    if (p.air?.receiver === a) { const [tx, tz] = p.air.f.to, left = Math.max(0.1, p.air.f.time - p.air.t); steer(a, tx, tz, dt, { speed: Math.min(a.top, Math.hypot(tx - a.x, tz - a.z) / left) }); continue; }
+    if (p.air?.receiver === a) { const [tx, tz] = p.air.aim ?? p.air.f.to, left = Math.max(0.1, p.air.f.time - p.air.t); steer(a, tx, tz, dt, { speed: Math.min(a.top, Math.hypot(tx - a.x, tz - a.z) / left) }); continue; }
     if (p.carrier) { const x = nearest(p.d, a); if (x) chase(a, x, dt); continue; }
     if (a.route) runRoute(a, dt);
     else if (a === qb && !p.air) {
@@ -234,12 +235,22 @@ export function openness(p, a) {
   return { a, to, time, gap, depth: to[1], far: Math.hypot(to[0] - qb.x, to[1] - qb.z) };
 }
 
-function throwTo(p, choice) {
+function throwTo(p, choice, power) {
   const qb = p.o[0], pressure = p.d.some((x) => !x.blocker && x.down <= 0 && dist(x, qb) < 2.6);
   const spread = (TUNE.spread + choice.far * 0.028 + Math.max(0, choice.far - 18) * 0.09) * (1.5 - qb.r.skill) * (pressure ? 1.7 : 1) * (Math.hypot(qb.vx, qb.vz) > 3 ? 1.3 : 1);
   const to = [choice.to[0] + gauss(p.rnd) * spread, choice.to[1] + gauss(p.rnd) * spread];
+  // a person chooses how hard to throw: outside the tolerance the ball lands that much short or long
+  let time = choice.time, aim = null;
+  const err = power === undefined ? 0 : power - choice.far;
+  const over = Math.abs(err) - tolerance(choice.far, p.ease);
+  if (power !== undefined && over > 0) {
+    const ux = (choice.to[0] - qb.x) / (choice.far || 1), uz = (choice.to[1] - qb.z) / (choice.far || 1);
+    aim = choice.to; // the receiver runs his route to where it should have gone
+    to[0] += ux * Math.sign(err) * over; to[1] += uz * Math.sign(err) * over;
+    time = passTime(Math.hypot(to[0] - qb.x, to[1] - qb.z), qb.r.power);
+  }
   p.thrownAt = p.t;
-  p.air = { f: { from: [qb.x, qb.z], to, time: choice.time, height: 2, vy: (10.73 * choice.time) / 2 }, t: 0, receiver: choice.a, from: qb };
+  p.air = { f: { from: [qb.x, qb.z], to, time, height: 2, vy: (10.73 * time) / 2 }, t: 0, receiver: choice.a, from: qb, aim };
   p.holder = null; p.passed = true;
 }
 
@@ -247,7 +258,7 @@ function quarterback(p, input) {
   const qb = p.o[0];
   if (p.carrier || p.air || p.O.type !== 'pass' || qb.down > 0) return;
   const receivers = p.o.filter((a) => a.route);
-  if (input?.throwTo !== undefined) { const a = receivers.find((m) => m.i === input.throwTo); if (a) throwTo(p, openness(p, a)); return; }
+  if (input?.throwTo !== undefined) { const a = receivers.find((m) => m.i === input.throwTo); if (a) throwTo(p, openness(p, a), input.power); return; }
   const rush = nearest(p.d.filter((x) => !x.blocker), qb), pressed = rush && dist(rush, qb) < 2.4;
   if (input?.hold || p.t < (pressed ? TUNE.readAt - 0.4 : p.readAt + TUNE.readAt - 1.5)) return;
   const need = pressed ? 0.6 : p.t > 2.8 ? TUNE.needOpen * 0.55 : TUNE.needOpen;
@@ -269,9 +280,10 @@ function arrive(p) {
   if (out || (off > 2.6 && near > 1.2)) return dead();
   // a defender on the receiver's back sometimes gets there early
   if (x && near < 1.4 && off < 2 && p.rnd() < TUNE.interference) { flag(p, 'interference', 'def', Math.min(spot.z, 100 - p.ballOn + 1)); return dead(); }
-  if (x && near < off + 0.4 && p.rnd() < TUNE.pick + 0.1 * x.r.skill) return intercepted(p, x, spot);
+  if (!p.friendly && x && near < off + 0.4 && p.rnd() < TUNE.pick + 0.1 * x.r.skill) return intercepted(p, x, spot);
   let odds = TUNE.catch - Math.max(0, off - 0.8) * 0.28 - (x ? Math.max(0, 1.8 - near) * 0.27 : 0) + (receiver.r.skill - 0.55) * 0.15;
   odds -= Math.max(0, Math.hypot(f.to[0] - f.from[0], f.to[1] - f.from[1]) - 14) * 0.012; // a long ball is harder to hold
+  if (p.friendly) odds += 0.2; // the starter game is kind to a catch
   if (p.rnd() < odds) return complete(p, receiver, spot);
   return dead();
 }
@@ -288,7 +300,7 @@ function intercepted(p, man, spot) {
   if (p.ballOn + man.z >= 100 && (p.ballOn + man.z > 103 || p.rnd() < 0.7)) end(p, man, { end: 100 });
 }
 
-/** Advance one step. Returns the result once the play is over, else null. `input` = { move: [x, z], throwTo, hold }. */
+/** Advance one step. Returns the result once the play is over, else null. `input` = { move: [x, z], throwTo, power, hold }. */
 export function stepPlay(p, input = null) {
   if (p.done) return p.done;
   const dt = STEP;

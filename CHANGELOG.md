@@ -1,4 +1,15 @@
 # Changelog
+## Play-test fixes (not released)
+- Movement in the guided drives is drawn between the 30 steps a second, and slow motion is much lighter.
+- Throws are charged: hold on a receiver (or his number) and let go when the bar is green. Too short or long and the ball lands there.
+- Your field goals and extra points use a three-press meter: start, power, aim.
+- A Starter game: one drive from 25 yards, any points win, with slower defenders, no turnovers or penalties and wider throw and kick targets.
+- Phones can be held upright; the "Turn your phone" screen is gone.
+- After each play a review lists what went right, what went wrong and what to try next; catches and cuts are called as they happen.
+- A control bar says what to press now. Sound cues for the snap, an open man, the throw, catch, tackle, kick and score, with a Sound button.
+- Computer games are unchanged.
+- Not verified: a real phone, touch, frame rate, how the sounds sound, and whether the charge and meter speeds are right.
+
 ## Prototype: break tackles (not released)
 - A separate test screen, "Break tackles" (`?view=dodge`): one runner, one tackler at a time, swipe left, right or up (spin), hold to sprint, slow motion and impact. `src/dodge.js` is pure; `src/dodgeview.js` draws it.
 - The full game, its rules and its fingerprints are unchanged.

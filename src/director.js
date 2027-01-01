@@ -25,6 +25,12 @@ export function defenseCamera(players, aspect, fov = 30) {
   return fitCamera(points, [0, 1, -1], { yaw: Math.PI, pitch: 0.42, fov, aspect, fill: 0.88, minWidth: 30 });
 }
 
+/** An upright phone: steeper, so the field runs up the screen, and just wide enough for the points given. */
+export function uprightCamera(points, aspect, fov = 30, yaw = 0) {
+  const mid = [0, 2].map((k) => (Math.min(...points.map((p) => p[k])) + Math.max(...points.map((p) => p[k]))) / 2);
+  return fitCamera(points, [mid[0], 1, mid[1]], { yaw, pitch: 0.8, fov, aspect, fill: 0.9, minWidth: 13 });
+}
+
 /** The close view of the ball: from the same side as the camera over `base` but lower, so the stands are behind the players. */
 export function closeCamera(base, ball) {
   const d = ['x', 'y', 'z'].map((k) => base.position[k] - base.target[k]), len = Math.hypot(...d) || 1, far = Math.max(9, len * 0.25);

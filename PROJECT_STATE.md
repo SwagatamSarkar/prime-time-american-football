@@ -1,5 +1,5 @@
 # Project state
-v0.9.1 (0.9.0 is live), engine v0.25.0. See `HANDOFF.md` for next steps.
+v0.10.0 (0.9.0 is live), engine v0.25.0. See `HANDOFF.md` for next steps.
 
 ## Roadmap (phases from `docs/Plan.md`)
 | Phase | Status | Left |
@@ -10,12 +10,13 @@ v0.9.1 (0.9.0 is live), engine v0.25.0. See `HANDOFF.md` for next steps.
 | 4. Broadcast | First stadium and crowd | More stadiums, crowd reactions, score bug, replays, sound, win probability |
 | 5. Release | Not started | Review, fixes, public release, portal build |
 | 6. Season | Not started | |
-| 7. College football | Not started | |
+| 7. College football | Teams only, playing by pro rules | College rules |
 
 ## Built
 | What | Where |
 | --- | --- |
 | Starter game | `src/lesson.js`, `src/learn.js` |
+| 32 teams, setup screen, day to night | `src/teams.js`, `src/setup.js`, `src/look.js` |
 | Break tackles | `src/dodge.js`, `src/dodgeview.js` |
 | Throw and kick meters, play review, smooth drawing, sound | `src/meters.js`, `src/commentary.js`, `src/smooth.js`, `src/sound.js` |
 | Opening, logo | `src/intro.js`, `src/brand.js` |

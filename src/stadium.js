@@ -6,10 +6,10 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { canvasTexture } from './stage.js';
 
 const APRON = 9, CORNER = 14; // from the field's edge to the front wall, and the radius of the bowl's corners
-const TIERS = [ // offset out from the front wall, height of the first row, rows, depth and rise of a row
-  { off: 0, y: 1.7, rows: 14, depth: 0.85, rise: 0.48 },
-  { off: 14.4, y: 11.4, rows: 12, depth: 0.85, rise: 0.62 },
-];
+const TIERS = { // offset out from the front wall, height of the first row, rows, depth and rise of a row
+  pro: [{ off: 0, y: 1.7, rows: 14, depth: 0.85, rise: 0.48 }, { off: 14.4, y: 11.4, rows: 12, depth: 0.85, rise: 0.62 }],
+  college: [{ off: 0, y: 1.7, rows: 30, depth: 0.85, rise: 0.52 }], // one tall open stand
+};
 const SHIRTS = [0x1d3f9a, 0x1d3f9a, 0x1d3f9a, 0x2a56c0, 0xf0f2f5, 0xf0f2f5, 0xe7b82c, 0xa51f2d, 0x2b2f38, 0x7a8292];
 // invented sponsors, the same companies as the baseball game's boards
 const SPONSORS = [
@@ -53,17 +53,18 @@ function strips(pts, list, mat) {
   return new THREE.Mesh(g, mat);
 }
 
-function structure() {
-  const list = [[0, 0, 0, 1.7, 0x14244a], [-0.05, 1.45, -0.05, 1.7, 0xe7b82c]]; // the front wall and its gold cap
-  for (const [n, t] of TIERS.entries()) {
+function structure(tiers, { wall, cap }) {
+  const list = [[0, 0, 0, 1.7, wall], [-0.05, 1.45, -0.05, 1.7, cap]]; // the front wall and its cap
+  for (const [n, t] of tiers.entries()) {
     let o = t.off, y = t.y;
     for (let r = 0; r < t.rows; r++) {
       list.push([o, y, o + t.depth, y, r % 2 ? 0x6d7688 : 0x7d8698]);
       list.push([o + t.depth, y, o + t.depth, y + t.rise, 0x3c4558]);
       o += t.depth; y += t.rise;
     }
-    if (n === 0) list.push([o, y, o + 2.5, y, 0x596273], [o + 2.5, y, o + 2.5, TIERS[1].y - 1.2, 0x161d30], [o + 2.4, TIERS[1].y - 1.2, o + 2.4, TIERS[1].y, 0x9fb4d8]);
-    else list.push([o, y, o, y + 2.6, 0x14244a], [o - 0.05, y + 2.3, o - 0.05, y + 2.6, 0xe7b82c]);
+    const above = tiers[n + 1];
+    if (above) list.push([o, y, o + 2.5, y, 0x596273], [o + 2.5, y, o + 2.5, above.y - 1.2, 0x161d30], [o + 2.4, above.y - 1.2, o + 2.4, above.y, 0x9fb4d8]);
+    else list.push([o, y, o, y + 2.6, wall], [o - 0.05, y + 2.3, o - 0.05, y + 2.6, cap]);
   }
   return list;
 }
@@ -124,11 +125,11 @@ function crowdMaterial(uni) {
 }
 
 /** Everyone sitting in one run of the bowl, one draw call. The seats further back under the upper deck are in its shade. */
-function crowd(pts, rnd, { gap, fill, tier }, mat) {
+function crowd(pts, rnd, { gap, fill, tier, tiers, shirts }, mat) {
   const seats = [];
-  for (const [n, t] of TIERS.entries()) {
+  for (const [n, t] of tiers.entries()) {
     for (let r = 0; r < t.rows; r++) {
-      const o = t.off + (r + 0.6) * t.depth, y = t.y + r * t.rise, shade = n === 0 ? 1 - 0.3 * Math.max(0, (r - 7) / 6) : 1;
+      const o = t.off + (r + 0.6) * t.depth, y = t.y + r * t.rise, shade = n === 0 && tiers.length > 1 ? 1 - 0.3 * Math.max(0, (r - 7) / 6) : 1;
       let carry = rnd() * gap, run = 0;
       for (let i = 1; i < pts.length; i++) {
         const a = pts[i - 1], b = pts[i];
@@ -145,7 +146,7 @@ function crowd(pts, rnd, { gap, fill, tier }, mat) {
   const m = new THREE.Object3D(), c = new THREE.Color();
   seats.forEach(([x, y, z, ry, shade], i) => {
     m.position.set(x, y, z); m.rotation.y = ry; m.scale.setScalar(0.9 + rnd() * 0.2); m.updateMatrix(); mesh.setMatrixAt(i, m.matrix);
-    mesh.setColorAt(i, c.set(SHIRTS[Math.floor(rnd() * SHIRTS.length)]).multiplyScalar((0.8 + rnd() * 0.3) * shade));
+    mesh.setColorAt(i, c.set(shirts[Math.floor(rnd() * shirts.length)]).multiplyScalar((0.8 + rnd() * 0.3) * shade));
     phase[i] = rnd() * Math.PI * 2;
   });
   geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 1));
@@ -175,13 +176,13 @@ function shoulders(seats, shirt, size) {
   return mesh;
 }
 
-function videoBoard(z) {
+function videoBoard(z, lines, accent) {
   const g = new THREE.Group();
   const face = canvasTexture(1024, 384, (x, w, h) => {
-    x.fillStyle = '#0b1530'; x.fillRect(0, 0, w, h); x.fillStyle = '#e7b82c'; x.fillRect(0, 0, w, 14); x.fillRect(0, h - 14, w, 14);
-    x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'italic 900 150px system-ui, sans-serif';
-    x.fillStyle = '#ffffff'; x.fillText('PRIME TIME', w / 2, h * 0.36);
-    x.fillStyle = '#e7b82c'; x.font = '800 92px system-ui, sans-serif'; x.fillText('AMERICAN FOOTBALL', w / 2, h * 0.73);
+    x.fillStyle = '#0b1530'; x.fillRect(0, 0, w, h); x.fillStyle = accent; x.fillRect(0, 0, w, 14); x.fillRect(0, h - 14, w, 14);
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'italic 900 132px system-ui, sans-serif';
+    x.fillStyle = '#ffffff'; x.fillText(lines[0], w / 2, h * 0.36, w - 60);
+    x.fillStyle = accent; x.font = '800 84px system-ui, sans-serif'; x.fillText(lines[1], w / 2, h * 0.73, w - 60);
   });
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(24, 9).rotateY(Math.PI), new THREE.MeshBasicMaterial({ map: face }));
   const frame = new THREE.Mesh(new THREE.BoxGeometry(25, 10, 0.8), new THREE.MeshLambertMaterial({ color: 0x222a3d }));
@@ -192,7 +193,7 @@ function videoBoard(z) {
 }
 
 /** A lattice tower with a bank of lamps, unlit by day. After the baseball game's. */
-function tower(x, z) {
+function tower(x, z, lamps) {
   const g = new THREE.Group(), h = 38, parts = [];
   const bar = (w, ht, d, px, py) => parts.push(new THREE.BoxGeometry(w, ht, d).translate(px, py, 0));
   for (const s of [-1, 1]) bar(0.5, h, 0.5, s * 1.6, h / 2);
@@ -201,7 +202,7 @@ function tower(x, z) {
   const bank = new THREE.Mesh(new THREE.BoxGeometry(10.4, 5.4, 0.5).translate(0, h + 2.4, 0), new THREE.MeshLambertMaterial({ color: 0x2c323a }));
   const bulbs = [];
   for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) bulbs.push(new THREE.BoxGeometry(1.4, 1.2, 0.3).translate((i - 2) * 1.95, h + 0.8 + j * 1.6, 0.35));
-  g.add(steel, bank, new THREE.Mesh(mergeGeometries(bulbs), new THREE.MeshLambertMaterial({ color: 0xd4dae2, emissive: 0x40444c })));
+  g.add(steel, bank, new THREE.Mesh(mergeGeometries(bulbs), lamps ? new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff8e6).multiplyScalar(0.55 + 0.45 * lamps) }) : new THREE.MeshLambertMaterial({ color: 0xd4dae2, emissive: 0x40444c })));
   g.position.set(x, 0, z); g.rotation.y = Math.atan2(-x, -z + 18);
   return g;
 }
@@ -210,31 +211,39 @@ function tower(x, z) {
  * The stadium for a field whose sidelines are at ±width/2 and whose end lines are at z = from and to.
  * `shown(camera)` hides whatever stands between the camera and the field.
  */
-export function createStadium({ from, to, width }, { low = false, high = false } = {}) {
+export function createStadium({ from, to, width }, { low = false, high = false, match = null, look = null } = {}) {
   const group = new THREE.Group(), rnd = forkRng(1, 'stadium');
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const uni = { uTime: { value: 0 }, uMood: { value: 0 } }, folk = crowdMaterial(uni);
+  // after dark the lamps are on the field, and the stands fall away from it
+  mat.color.setScalar(look?.stands ?? 1); folk.color.setScalar(look?.stands ?? 1);
   let cheered = -1e9;
   const half = width / 2, w = half + APRON, z0 = from - APRON, z1 = to + APRON;
-  const detail = low ? { gap: 1.2, fill: 0.95, tier: 'low' } : { gap: 0.62, fill: 0.93, tier: high ? 'high' : 'standard' };
+  // the home side's colours: on the wall, and worn by most of the crowd, with a pocket of the visitors'
+  const host = match?.host, visitor = match?.visitor, tiers = TIERS[host?.league] ?? TIERS.pro;
+  const colours = host ? { wall: host.primary, cap: host.accent } : { wall: 0x14244a, cap: 0xe7b82c };
+  const shirts = host ? [host.primary, host.primary, host.primary, host.primary, host.accent, host.accent, 0xf0f2f5, visitor.primary, 0x2b2f38, 0x7a8292] : SHIRTS;
+  const detail = { ...(low ? { gap: 1.2, fill: 0.95, tier: 'low' } : { gap: 0.62, fill: 0.93, tier: high ? 'high' : 'standard' }), tiers, shirts };
   const atlas = sponsorAtlas();
   const sides = bowl(w, z0, z1).map((s, i) => {
     const g = new THREE.Group();
-    g.add(strips(s.pts, structure(), mat), crowd(s.pts, rnd, detail, folk));
-    if (i < 4) g.add(boards(s, atlas, i * 2));
+    g.add(strips(s.pts, structure(tiers, colours), mat), crowd(s.pts, rnd, detail, folk));
+    if (i < 4) { const b = boards(s, atlas, i * 2); if (look) b.material.color.set(look.boards); g.add(b); }
     group.add(g);
     return { g, walls: s.walls };
   });
-  sides[1].g.add(videoBoard(z1 + 27));
-  for (const [sx, sz, side] of [[1, 1, 1], [-1, 1, 1], [1, -1, 3], [-1, -1, 3]]) sides[side].g.add(tower(sx * (w + 24), sz > 0 ? z1 + 20 : z0 - 20));
+  const words = host ? [host.venue.toUpperCase(), `${visitor.abbr} AT ${host.abbr}`] : ['PRIME TIME', 'AMERICAN FOOTBALL'];
+  sides[1].g.add(videoBoard(z1 + 27, words, host ? `#${host.accent.toString(16).padStart(6, '0')}` : '#e7b82c'));
+  for (const [sx, sz, side] of [[1, 1, 1], [-1, 1, 1], [1, -1, 3], [-1, -1, 3]]) sides[side].g.add(tower(sx * (w + 24), sz > 0 ? z1 + 20 : z0 - 20, look?.lamps ?? 0));
 
   // the two teams along their sidelines, behind a bench
-  for (const [s, shirt, helmet] of [[1, 0x1d3f9a, 0xe7b82c], [-1, 0xe9ecf1, 0xa51f2d]]) {
+  const mine = match?.myKit, theirs = match?.theirKit;
+  for (const [s, shirt, helmet, pants] of [[1, mine?.jersey ?? 0x1d3f9a, mine?.helmet ?? 0xe7b82c, mine?.pants ?? 0xd9dde6], [-1, theirs?.jersey ?? 0xe9ecf1, theirs?.helmet ?? 0xa51f2d, theirs?.pants ?? 0x7c1822]]) {
     const men = [];
     for (let z = from + 34; z < to - 34; z += 1.15) men.push([s * (half + 4 + rnd() * 2.2), 0, z + rnd() * 0.5, -s * (Math.PI / 2) + (rnd() - 0.5)]);
     const bench = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.5, to - from - 70), new THREE.MeshLambertMaterial({ color: 0xc7ccd6 }));
     bench.position.set(s * (half + 7), 0.25, (from + to) / 2);
-    sides[s > 0 ? 0 : 2].g.add(bench, shoulders(men.map(([x, , z, ry]) => [x, 0.65, z, ry]), shirt, 1.3), ...standing(men.map(([x, , z, ry]) => [x, 0.93, z, ry]), s > 0 ? 0xd9dde6 : 0x7c1822, helmet, 1.3));
+    sides[s > 0 ? 0 : 2].g.add(bench, shoulders(men.map(([x, , z, ry]) => [x, 0.65, z, ry]), shirt, 1.3), ...standing(men.map(([x, , z, ry]) => [x, 0.93, z, ry]), pants, helmet, 1.3));
   }
   // the orange markers at the corners of the end zones
   const orange = new THREE.MeshLambertMaterial({ color: 0xff6a13 });

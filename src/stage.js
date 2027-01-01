@@ -1,5 +1,6 @@
 // The sample's surroundings: sky, turf, lights and the environment map that gives the helmet its shine. View only.
 import * as THREE from 'three';
+import { LOOKS } from './look.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 export function canvasTexture(w, h, draw) {
@@ -9,15 +10,15 @@ export function canvasTexture(w, h, draw) {
   return t;
 }
 
-export const skyTexture = () => canvasTexture(4, 512, (x, w, h) => {
+export const skyTexture = (stops = LOOKS.day.sky) => canvasTexture(4, 512, (x, w, h) => {
   const g = x.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, '#2f78d8'); g.addColorStop(0.55, '#9fd0ff'); g.addColorStop(0.62, '#cfe8ff'); g.addColorStop(1, '#cfe8ff');
+  for (const [at, color] of stops) g.addColorStop(at, color);
   x.fillStyle = g; x.fillRect(0, 0, w, h);
 });
 
 export function createStage(renderer) {
   renderer.toneMapping = THREE.NeutralToneMapping; // keeps the kit and grass colours true, as in the baseball game
-  renderer.toneMappingExposure = 1.22;
+  renderer.toneMappingExposure = LOOKS.day.exposure;
   const scene = new THREE.Scene();
   scene.background = skyTexture();
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);

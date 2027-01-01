@@ -8,6 +8,9 @@ import { createTeams } from './team.js';
 import { playCamera, highCamera } from './director.js';
 import { createLearn } from './learn.js';
 import { createDodge } from './dodgeview.js';
+import { createSetup } from './setup.js';
+import { matchup, normalizeMatch } from './teams.js';
+import { LOOKS } from './look.js';
 import { showIntro, wantsIntro } from './intro.js';
 import { DEFS, logo } from './brand.js';
 import { NFL } from './rules/nfl.js';
@@ -28,7 +31,9 @@ const phone = isPhone(navigator.userAgent);
 const read = () => { try { return localStorage.getItem('football-quality'); } catch { return null; } };
 const write = (v) => { try { localStorage.setItem('football-quality', v); } catch { /* private mode */ } };
 
+const readMatch = () => { try { return JSON.parse(localStorage.getItem('football-match')); } catch { return null; } };
 const state = {
+  match: normalizeMatch(readMatch()),
   screen: ['sample', 'field', 'learn', 'dodge'].includes(q.get('view')) ? q.get('view') : 'home',
   starter: q.has('starter'),
   cam: q.get('cam') === 'high' ? 'high' : 'play',
@@ -70,8 +75,9 @@ const fieldCamera = new THREE.PerspectiveCamera(30, 1, 0.5, 600);
 
 function buildField() {
   const low = tier() === 'low';
-  field = createField(NFL, { low, high: tier() === 'high' });
-  teams = createTeams(field.scene, shop, { sculpted: !low });
+  const match = matchup(state.match);
+  field = createField(NFL, { low, high: tier() === 'high', match });
+  teams = createTeams(field.scene, shop, { sculpted: !low, kits: { home: match.myKit, away: match.theirKit } });
   teams.setLod(state.full ? lodFor(tier()) : 1);
   field.sun.castShadow = !low;
   teams.update(0);
@@ -103,8 +109,8 @@ function applyTier() {
 
 /** Build what the screen on show needs. */
 function enter() {
-  if (state.screen === 'dodge') { if (!dodge) dodge = createDodge({ dom: renderer.domElement, shop, low: tier() === 'low', high: tier() === 'high', lod: lodFor(tier()) }); dodge.resize(); $('dodgeSound').setAttribute('aria-pressed', dodge.sound.on); return; }
-  if (state.screen === 'learn') { if (!learn) learn = createLearn({ starter: state.starter, dom: renderer.domElement, shop, low: tier() === 'low', high: tier() === 'high', lod: lodFor(tier()) }); learn.resize(); $('sound').setAttribute('aria-pressed', learn.sound.on); return; }
+  if (state.screen === 'dodge') { if (!dodge) dodge = createDodge({ match: matchup(state.match), dom: renderer.domElement, shop, low: tier() === 'low', high: tier() === 'high', lod: lodFor(tier()) }); dodge.resize(); $('dodgeSound').setAttribute('aria-pressed', dodge.sound.on); return; }
+  if (state.screen === 'learn') { if (!learn) learn = createLearn({ match: matchup(state.match), onTeams: () => setup.open(), starter: state.starter, dom: renderer.domElement, shop, low: tier() === 'low', high: tier() === 'high', lod: lodFor(tier()) }); learn.resize(); $('sound').setAttribute('aria-pressed', learn.sound.on); return; }
   if (state.screen === 'field' || state.screen === 'home') { if (!field) buildField(); frameField(); } else if (!player) { build(); frameCamera(); }
 }
 
@@ -116,7 +122,8 @@ function build() {
     number: state.build === 'line' ? 72 : state.build === 'skill' ? 84 : 12,
     build: state.build, visor: state.build === 'skill', stubble: state.build === 'line' ? 1 : 0,
   };
-  player = createPlayer(scene, { kit: KITS[state.kit], spec, shop, sculpted: tier() !== 'low' });
+  const match = matchup(state.match);
+  player = createPlayer(scene, { kit: state.kit === 'away' ? match.theirKit : match.myKit, spec, shop, sculpted: tier() !== 'low' });
   player.figure.setLod(state.full ? lodFor(tier()) : 1);
   player.gear.setOn(state.gear);
   if (!state.gear) player.figure.setKit({ headwear: 'none', hairStyle: 'crop' });
@@ -137,6 +144,7 @@ function frameCamera() {
 }
 
 function show() {
+  setup.summary();
   $('stats').setAttribute('aria-pressed', state.stats);
   $('readout').hidden = !state.stats;
   $('home').hidden = state.screen !== 'home';
@@ -154,6 +162,7 @@ function show() {
   $('detail').hidden = tier() === 'low'; // Low always draws the lighter figure
   $('close').setAttribute('aria-pressed', state.close);
   $('kit').setAttribute('aria-pressed', state.kit === 'away');
+  $('kit').textContent = 'Opponent kit';
 }
 
 const choices = (host, table, key) => {
@@ -167,6 +176,16 @@ const choices = (host, table, key) => {
 };
 choices('poses', POSES, 'pose');
 choices('builds', BUILDS, 'build');
+
+const setup = createSetup({
+  match: () => state.match,
+  // a new matchup rebuilds whatever is on screen, so a drive starts over
+  change(next) {
+    state.match = normalizeMatch(next);
+    try { localStorage.setItem('football-match', JSON.stringify(state.match)); } catch { /* private mode */ }
+  },
+  done() { dropField(); dropLearn(); dropDodge(); player?.dispose(); player = null; enter(); show(); restartStats(); },
+});
 
 function go(screen) {
   state.screen = screen; enter(); show(); restartStats();
@@ -224,7 +243,7 @@ renderer.setAnimationLoop((now) => {
   if (state.screen === 'learn') { learn.update(dt); renderer.render(learn.scene, learn.camera); }
   else if (state.screen === 'dodge') { dodge.update(dt); renderer.render(dodge.scene, dodge.camera); }
   else if (state.screen === 'field' || state.screen === 'home') { teams.update(dt); renderer.render(field.scene, fieldCamera); }
-  else { if (!player) { build(); frameCamera(); } player.pose(POSES[state.pose], dt); renderer.render(scene, camera); }
+  else { if (!player) { build(); frameCamera(); } renderer.toneMappingExposure = LOOKS.day.exposure; player.pose(POSES[state.pose], dt); renderer.render(scene, camera); }
   frames++;
   if (state.screen !== 'field') return;
   if (gap < 1000) { stats.push(gap); work += (performance.now() - t0 - work) * 0.05; } // a longer gap is a sleeping tab, not a slow frame

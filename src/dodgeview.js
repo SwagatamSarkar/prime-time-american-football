@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createField } from './view.js';
 import { createPlayer } from './rigfigures.js';
-import { KITS, roster } from './roster.js';
+import { roster } from './roster.js';
 import { YARD } from './playbook.js';
 import { NFL } from './rules/nfl.js';
 import { stride } from './anim.js';
@@ -15,18 +15,18 @@ const BALL_ON = NFL.field.length - GOAL;
 const ASK = { left: '← SWIPE LEFT', right: 'SWIPE RIGHT →', spin: '↑ SWIPE UP' };
 const ASK_KEY = { left: 'PRESS ←', right: 'PRESS →', spin: 'PRESS ↑' };
 
-export function createDodge({ dom, shop, low, high, lod }) {
+export function createDodge({ dom, shop, low, high, lod, match }) {
   const $ = (id) => document.getElementById(id);
   const touch = matchMedia('(pointer: coarse)').matches;
-  const field = createField(NFL, { ballOn: BALL_ON, low, high });
+  const field = createField(NFL, { ballOn: BALL_ON, low, high, match });
   field.sun.castShadow = !low;
   const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.3, 600);
   const marker = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd21f, transparent: true, opacity: 0.9 }));
   field.scene.add(marker);
 
-  const make = (man, kit) => { const p = createPlayer(field.scene, { kit: KITS[kit], spec: man, shop, sculpted: !low }); p.figure.setLod(lod); return p; };
+  const make = (man, kit) => { const p = createPlayer(field.scene, { kit, spec: man, shop, sculpted: !low }); p.figure.setLod(lod); return p; };
   const backs = roster(1, 'home', 'offense'), tacklers = roster(1, 'away', 'defense');
-  const runner = make(backs[4] ?? backs[0], 'home');
+  const runner = make(backs[4] ?? backs[0], match.myKit);
   let men = [], run, round = 1, seed = 1, acc = 0, queued = null, sprint = false, slow = 0, stop = 0, shake = 0, shown = 0, phase = 0, total = 0;
   const read = () => { try { return Number(localStorage.getItem('football-dodge-best')) || 0; } catch { return 0; } };
   let best = read();
@@ -38,7 +38,7 @@ export function createDodge({ dom, shop, low, high, lod }) {
   function start() {
     for (const m of men) m.dispose();
     run = createRun(seed, round);
-    men = run.men.map((_, i) => make(tacklers[i % tacklers.length], 'away'));
+    men = run.men.map((_, i) => make(tacklers[i % tacklers.length], match.theirKit));
     acc = 0; queued = null; slow = stop = shake = 0;
     $('dodgeEnd').hidden = true; $('dodgeCue').textContent = ''; flash('', false);
     animate(0);

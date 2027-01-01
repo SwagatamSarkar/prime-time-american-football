@@ -1,19 +1,18 @@
 # Changelog
-## Play-test fixes (not released)
-- Movement in the guided drives is drawn between the 30 steps a second, and slow motion is much lighter.
-- Throws are charged: hold on a receiver (or his number) and let go when the bar is green. Too short or long and the ball lands there.
-- Your field goals and extra points use a three-press meter: start, power, aim.
-- A Starter game: one drive from 25 yards, any points win, with slower defenders, no turnovers or penalties and wider throw and kick targets.
-- Phones can be held upright; the "Turn your phone" screen is gone.
-- After each play a review lists what went right, what went wrong and what to try next; catches and cuts are called as they happen.
+## 0.9.0 (Jan 1; not released)
+- **Starter game**, first on the menu in place of "Quick game": one drive from 25 yards out, any points win. Slower defenders, no turnovers or penalties, kinder catches and wider throw and kick targets.
+- **Break tackles**, a new test screen (`?view=dodge`): one runner, one tackler at a time, swipe left, right or up (spin), hold to sprint, with slow motion and impact. `src/dodge.js` is pure; `src/dodgeview.js` draws it.
+- **Throws are charged:** hold on a receiver (or his number) and let go when the bar is green. Too short or long and the ball lands there.
+- **Your field goals and extra points** use a three-press meter: start, power, aim.
+- **After each play** a review lists what went right, what went wrong and what to try next. It sits under the coach panel, at the left edge on a sideways screen, clear of the ball carrier.
 - A control bar says what to press now. Sound cues for the snap, an open man, the throw, catch, tackle, kick and score, with a Sound button.
-- Computer games are unchanged.
-- Not verified: a real phone, touch, frame rate, how the sounds sound, and whether the charge and meter speeds are right.
-
-## Prototype: break tackles (not released)
-- A separate test screen, "Break tackles" (`?view=dodge`): one runner, one tackler at a time, swipe left, right or up (spin), hold to sprint, slow motion and impact. `src/dodge.js` is pure; `src/dodgeview.js` draws it.
-- The full game, its rules and its fingerprints are unchanged.
-- Not verified: a real phone, touch, frame rate, sound, and whether it is fun.
+- **Upright phones** are supported, with their own camera and larger figures; the "Turn your phone" screen is gone.
+- Movement in the guided drives is drawn between the 30 steps a second, and slow motion is much lighter.
+- A charge or a held arrow is dropped when the window loses focus (before, a number key held then stayed stuck for the rest of the play).
+- Computer games are unchanged: the fingerprints match.
+- Known: in the Starter game a first "Safe run" with no steering scores a touchdown for 116 of 200 seeds, and a "Short pass" for 31. The menu always starts the same seed, where that run scores.
+- Seen in headless Chromium at phone sizes, upright and sideways, and on a desktop size.
+- Not verified: a real phone, touch, frame rate, how the sounds sound, whether the charge and meter speeds are right, and whether it is fun.
 
 ## 0.8.0 (released Dec 31)
 - **A stadium.** A two-tier bowl with a seated crowd, both teams standing along their sidelines behind benches, sponsor boards with invented names on the front wall, a video board and lattice light towers. Stands between the camera and the field are hidden.

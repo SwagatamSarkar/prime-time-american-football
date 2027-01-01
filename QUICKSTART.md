@@ -9,6 +9,8 @@ Plays on a normal visit. `?intro=off` or `?nosplash` skips it; `?intro=on` force
 ## Guided drive
 `?view=learn`, or "Learn to play" on the menu.
 
+`?view=learn&starter` opens the Starter game, `?view=dodge` Break tackles.
+
 ## Field view
 `?view=field` shows the play camera; add `&cam=high` for the whole field. `lod=1` and `quality=` work here too; `stats=0` hides the readout.
 

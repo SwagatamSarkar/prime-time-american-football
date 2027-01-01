@@ -354,7 +354,9 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     if (passing() && /^[1-5]$/.test(e.key)) { const r = receivers().map(project).sort((a, b) => a.x - b.x)[Number(e.key) - 1]; if (r && !e.repeat) startCharge(r.a.i, e.key); }
   };
   const keyUp = (e) => { release(e.key); held.delete(e.key); };
-  const events = [[dom, 'pointerdown', down], [dom, 'pointermove', moved], [dom, 'pointerup', up], [dom, 'pointercancel', up], [window, 'keydown', keyDown], [window, 'keyup', keyUp]];
+  // a window that loses focus never hears the key or finger lift
+  const lost = () => { charge = null; held.clear(); };
+  const events = [[dom, 'pointerdown', down], [dom, 'pointermove', moved], [dom, 'pointerup', up], [dom, 'pointercancel', up], [window, 'keydown', keyDown], [window, 'keyup', keyUp], [window, 'blur', lost]];
   for (const [el, name, fn] of events) el.addEventListener(name, fn);
 
   /** What is pushed now, [right, up], or null. */

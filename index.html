@@ -92,7 +92,9 @@
   #meterZone { position: absolute; top: 0; bottom: 0; background: #37e05a; }
   #meterMark { position: absolute; top: 0; bottom: 0; width: 6px; translate: -3px 0; background: #ffd21f; box-shadow: 0 0 4px 2px #000; }
   #keys { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 96px) !important; }
-  #review { position: fixed; left: 50%; translate: -50% 0; top: 44%; max-width: min(80vw, 460px); width: max-content; background: rgba(8, 16, 30, 0.9); border-radius: 12px; padding: 8px 16px; font-weight: 700; font-size: clamp(13px, 3.8vh, 18px); pointer-events: none; }
+  #review { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(19%, 74px); max-width: min(36vw, 400px); width: max-content; background: rgba(8, 16, 30, 0.9); border-radius: 12px; padding: 8px 16px; font-weight: 700; font-size: clamp(13px, 3.8vh, 18px); pointer-events: none; }
+  /* the review keeps to the left, clear of the ball carrier, and takes the place of the last one-line call */
+  #learn:has(#review:not([hidden])) #feedback { display: none; }
   #review .good { color: #63f08a; }
   #review .bad { color: #ff9a6b; }
   #review .tip { color: #ffd21f; margin-top: 3px; }
@@ -103,7 +105,7 @@
     #help { flex-wrap: wrap; justify-content: center; white-space: normal; width: 94vw; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 96px); font-size: 14px; }
     #learn > .row { flex-wrap: wrap; }
     #meter { width: 82vw; top: 66%; }
-    #review { width: 86vw; max-width: 86vw; top: 40%; font-size: 15px; }
+    #review { left: 50%; translate: -50% 0; width: 86vw; max-width: 86vw; top: 19%; font-size: 15px; }
     #learn .panel { font-size: 14px; }
     #bookPlays, #bookPlays:has(.play:nth-child(6):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #keys { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 170px) !important; }

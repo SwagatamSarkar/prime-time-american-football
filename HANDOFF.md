@@ -1,4 +1,4 @@
-# Handoff (Dec 31, 2026, v0.8.0)
+# Handoff (Jan 1, 2027, v0.9.0)
 ## State
 - v0.7.0 is merged into `main` and deployed (Dec 31, on Swagatam's word): Outside right and the Draw fixed (`CHANGELOG.md`).
 - v0.7.1 is merged into `main` and deployed (Dec 31, on Swagatam's word): inside runs fixed, run defense stronger.
@@ -6,10 +6,14 @@
 - v0.7.3 is merged into `main` and deployed (Dec 31, on Swagatam's word): the computer coach calls all 8 new plays (`CHANGELOG.md`).
 - v0.7.4 is merged into `main` and deployed (Dec 31, on Swagatam's word): Mesh toned down, Hitches helped (`CHANGELOG.md`).
 - v0.8.0 is merged into `main` and deployed (Dec 31, on Swagatam's word): visual pass done before the play test (stadium, crowd, blue sky, lower close view; lighting, crowd motion, boards and towers adapted from the baseball game). The live site loaded Learn to play, Field and Player with no console errors (headless Chromium, Mac GPU).
+- v0.9.0 is merged into `main`, **not deployed** (Jan 1): Swagatam's patch (Starter game, Break tackles, charged throws, kick meter, play review, sound, upright phones) plus two fixes (`CHANGELOG.md`). Ask before deploying.
 - Next session:
-  1. Ask for the play test (not done yet as of Dec 31): the look of the stadium, frame rate with it, runs, controls, throw/catch/tackle animation, the close camera after the whistle. Tune from it.
-  2. Possible tuning, seen in `node tools/passes.mjs` (not changed): Dig gains almost nothing against the six-man rush (0.1 yards) and is caught 31% of the time.
-  3. Hold phase 3 (full game on screen) until the controls have been play-tested.
+  1. Ask whether to deploy 0.9.0.
+  2. Ask for the play test of 0.9.0 on a real phone, upright and sideways: touch, frame rate, sound, charge and meter speeds, and whether Break tackles is fun.
+  3. Open question for Swagatam: the Starter game is very easy (a first Safe run with no steering scores for 116 of 200 seeds, and the menu always starts the same seed, where it scores). Make it harder or vary the seed?
+  4. Small, not changed: the Break tackles screen has its own sound and ignores the Sound button's setting.
+  5. Older tuning, not changed (`node tools/passes.mjs`): Dig gains almost nothing against the six-man rush and is caught 31% of the time.
+  6. Hold phase 3 (full game on screen) until the controls have been play-tested.
 - Still owed by Swagatam: frame rate readings (MacBook Air M2, iPhone 17) and the play test. Ask, do not block on them.
 - Push and merge without asking (Swagatam, Dec 31). Ask before deploying.
 - Phase 1 step 1 (starter kit, checks, CI files) is built. CI is one thin job (tests, build).
@@ -17,7 +21,7 @@
 - Step 3 (field, 22 players, play camera) is built.
 - Step 4 (readout) is built. **Waiting for Swagatam's readings** from a MacBook Air M2 and an iPhone 17.
 - Published Dec 31: public repo SwagatamSarkar/prime-time-american-football (`main`), live at https://swagatamsarkar.github.io/prime-time-american-football/. CI passed on GitHub; deploys stay by hand. The live site loaded Learn to play, Player and Field with no console errors (headless Chromium, Mac GPU).
-- `npm run check` passes on 0.8.0 (browser checks use Metal on a Mac).
+- `npm run check` passes on 0.9.0 (browser checks use Metal on a Mac; Playwright can be borrowed: `PLAYWRIGHT` can point at a sister game's `node_modules/playwright`, if one has it).
 ## Phase 2 sim (Dec 30, started on Swagatam's go-ahead; nothing on screen uses it)
 - `createPlay`/`stepPlay(play, input)` take `{ move, throwTo, hold }` for the player's controls. Coordinates: yards from the ball, the ball always spotted in the middle (hash placement is not modelled).
 - Penalties, turnover returns and 22-player kicks are in (v0.3.0). Not modelled: offsetting or multiple fouls, penalties on kicks other than a block in the back on a return, fouls on tries, safety kicks as punts, hash marks.

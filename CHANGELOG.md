@@ -1,5 +1,5 @@
 # Changelog
-## 0.10.1 (Jan 1)
+## 0.10.1 (released Jan 1)
 - **Fixed: Dig is worth calling.** The slot receiver now angles inside and the tight end runs a shallow drag, so there is a short man when the rush comes. Over all defenses: 4.3 to 8.2 yards, caught 30% to 56%, intercepted 4% to 2%. Against Rush the passer: 0.2 to 7.9 yards.
 - **Every pass is a little harder to hold** (catch odds 0.94 to 0.90), so that computer games stay in range now that Dig works. Other pass plays lose about 4 points of completions and a little yardage.
 - The interception return test now looks at 100 plays rather than 20, and asks for over 40% run back (about 50% are).

@@ -1,5 +1,5 @@
 # Changelog
-## 0.12.0 (Jan 1)
+## 0.12.0 (released Jan 1)
 - **Running is clearer and smoother.** A planted foot stays where it was put down (the stride is now timed to the ground covered), knees lift, arms pump with bent elbows against the legs, runners lean into turns, and blockers take short steps when pushed.
 - **One move flows into the next** (stance, run, block, throw, reach, tackle) through the engine's carried momentum, as the baseball game does.
 - **Fixed: thin limbs in the guided drives.** The larger-than-life figures scaled the body but not the arm and leg bones or the pant, sock and glove pieces. All of them now grow together.

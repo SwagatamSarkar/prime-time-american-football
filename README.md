@@ -1,4 +1,4 @@
-# Prime Time American Football v0.10.2
+# Prime Time American Football v0.11.0
 
 ![The Prime Time American Football logo](docs/screenshots/logo.jpg)
 
@@ -44,7 +44,8 @@ This is an early build: there is no full game yet.
 - **Learn to play:** a guided drive from 30 yards out. Steer the runner, tap a receiver to throw, pick from your coach's suggestions or the whole playbook, kick. Or defend: pick a defense, chase, dive, switch players.
 - **Playbook:** 16 offensive plays and six defenses, each with a small diagram.
 - **Stadium:** a two-tier bowl with a crowd that cheers completed plays, both teams on their sidelines, sponsor boards with invented names, pylons and light towers.
-- **Animation:** throws, catches, tackles and dives, with a closer, lower view after the whistle.
+- **Cameras:** close on the action, behind the kicker for kicks with the goal posts in view, and a closer, lower view after the whistle.
+- **Animation:** throws, catches, tackles and dives.
 - **Prompts:** keys to hold, when to cut, throw or dive, and early, late or on-time feedback.
 - **Helps for beginners:** slower defenders, blocks that hold longer, slightly slowed time while you pass or when it is time to press, lines showing where players will run, and no penalties until you have run and passed once.
 - **Player sample:** helmet and shoulder pads, five poses, three builds, home and away kits.
@@ -91,7 +92,7 @@ npm run check      # everything, including browser checks (needs Playwright, see
 | `plays.js`, `playbook.js`, `kicks.js`, `ball.js` | play calls, formations, kicker odds, ball flight |
 | `coach.js`, `sim.js` | computer decisions and whole games |
 | `lesson.js`, `stop.js`, `cues.js`, `learn.js`, `anim.js` | the guided drives: offense, defense, prompts, the screen and controls, running poses |
-| `view.js`, `stadium.js`, `team.js`, `director.js`, `stage.js` | field, stands and crowd, players on it, cameras, lights |
+| `view.js`, `stadium.js`, `team.js`, `director.js`, `kickview.js`, `stage.js` | field, stands and crowd, players on it, cameras, the drawn flight of a kick, lights |
 | `gear.js`, `helmet.js`, `shapes.js`, `rigfigures.js`, `roster.js`, `poses.js` | players |
 | `actions.js`, `playview.js` | throw, catch and tackle motion; a play on screen |
 | `dodge.js`, `dodgeview.js` | Break tackles |

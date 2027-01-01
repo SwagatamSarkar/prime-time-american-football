@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { createField } from './view.js';
 import { createTeams } from './team.js';
-import { playCamera, defenseCamera, closeCamera, uprightCamera } from './director.js';
+import { frameShot, kickShot, closeCamera } from './director.js';
 import { NFL } from './rules/nfl.js';
 import { YARD } from './playbook.js';
 import { stepPlay, openness, nearestDefender, ballPosition, STEP } from './play.js';
@@ -57,7 +57,6 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
   mark.position.y = 0.025; field.scene.add(mark);
   field.ball.scale.setScalar(1.8);
   const view = createPlayView({ ball: field.ball });
-  let zoom = 0;
 
   let lesson = createLesson(seed, { starter }), play = null, mode = 'intro', acc = 0, message = '';
   let drag = null, stick = null, throwTo, held = new Set();
@@ -72,8 +71,8 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
   let side = 'offense', control = 4, dive = false, seenThrow, seenCatch;
   const defending = () => side === 'defense';
   const where = () => (defending() ? stopSituation(lesson) : situation(lesson));
-  const upright = { position: new THREE.Vector3(), target: new THREE.Vector3(), set: false };
-  const at = new THREE.Vector3(), follow = new THREE.Vector3(), base = { position: new THREE.Vector3(), target: new THREE.Vector3() }, look = new THREE.Vector3();
+  const at = new THREE.Vector3(), look = new THREE.Vector3();
+  let cut = true, kicked = null; // `cut`: the next frame goes straight to its shot instead of moving there
   const offset = () => ((play ? play.ballOn : lesson.state.ballOn) - origin) * YARD;
 
   // prompts: the keys to press, when, and how it went
@@ -240,8 +239,7 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     });
     const [x, , z] = play ? ballPosition(play) : [0, 0, 0];
     field.ball.position.set(x * YARD, 0.09, z0 + z * YARD);
-    follow.set(0, 0, z0);
-    view.reset(teams.players); zoom = 0; field.ball.scale.setScalar(1.8);
+    view.reset(teams.players); cut = true; kicked = null; field.ball.scale.setScalar(1.8);
   }
 
   function showMenu() {
@@ -259,7 +257,7 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     side = to; seed = n;
     lesson = defending() ? createStop(n) : createLesson(n, { starter });
     play = null;
-    dress(side); frame();
+    dress(side);
     showMenu();
   }
 
@@ -317,10 +315,8 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
   const receivers = () => (!defending() && play?.kind === 'scrimmage' && play.O.type === 'pass' ? play.o.filter((a) => a.route) : []);
   const passing = () => mode === 'live' && receivers().length && !play.passed && !play.carrier && !play.returning;
 
-  const project = (a) => {
-    const v = new THREE.Vector3(a.x * YARD, 1, offset() + a.z * YARD).project(camera);
-    return { a, x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight };
-  };
+  const onto = (p) => { const v = new THREE.Vector3().copy(p).project(camera); return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight }; };
+  const project = (a) => ({ a, ...onto({ x: a.x * YARD, y: 1, z: offset() + a.z * YARD }) });
 
   // controls. `stick` is what is pushed on the screen, [right, up]; which way that is on the field depends on the camera
   const down = (e) => {
@@ -442,48 +438,69 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     if (landing.visible && !charge) landing.position.set(play.air.f.to[0] * YARD, 0.035, z0 + play.air.f.to[1] * YARD);
     paths.visible = mode === 'ready' || (mode === 'live' && play.t < 1);
 
-    // the camera rides downfield with the ball once it is past where the play started
-    // (on an interception or fumble return the ball comes back the other way, and the camera goes with it)
-    // defending, their receivers run toward the camera: once a pass is up, it moves back to where the ball will come down
-    const spot = defending() && play?.air ? play.air.f.to : null;
-    const ahead = spot ? spot[1] * YARD : field.ball.position.z - z0;
-    const goal = !live ? 0 : play?.returning ? ahead + 3 : Math.max(0, ahead - (defending() ? 0 : 3));
-    follow.z += (z0 + goal - follow.z) * Math.min(1, dt * 4);
-    follow.x += ((live ? (spot ? spot[0] * YARD : field.ball.position.x) * 0.5 : 0) - follow.x) * Math.min(1, dt * 3);
-    camera.position.copy(base.position).add(follow);
-    look.copy(base.target).add(follow);
-    // once the whistle has gone, move in on the ball to see how it ended
-    // (not after a pass nobody caught: there is only a ball on the grass to see)
-    zoom += ((mode === 'after' && play.kind === 'scrimmage' && !play.done.incomplete ? 1 : 0) - zoom) * Math.min(1, dt * 3);
-    if (zoom > 0.001) {
-      const near = closeCamera(base, field.ball.position);
-      camera.position.lerp(at.set(...near.position), zoom); look.lerp(at.set(...near.target), zoom);
-    }
-    // upright the screen is narrow: wide for picking a man, close on the ball once it is being carried
-    const tall = camera.aspect < 1;
-    const size = tall ? 1.35 : 1; // bigger figures so they read on a narrow screen
+    // bigger figures than life, more so on a narrow screen
+    // (upright, a pass has to show every receiver, so the camera cannot come closer: the figures grow instead)
+    const size = camera.aspect < 1 ? (play?.kind === 'scrimmage' && play.O.type === 'pass' && (mode === 'ready' || passing()) ? 1.75 : 1.35) : 1.15;
     for (const t of teams.players) t.player.figure.root.scale.setScalar(size * t.scale);
-    if (tall) {
-      const carried = live && play?.carrier && mode === 'live';
-      const ball = field.ball.position;
-      const points = carried ? [[ball.x - 7, 0, ball.z], [ball.x + 7, 0, ball.z], [ball.x, 2, ball.z + (defending() ? -9 : 9)]]
-        : teams.players.filter((t, i) => defending() || i < 11).map((t) => { const r = t.player.figure.root.position; return [r.x, 0, r.z]; });
-      const goalAt = uprightCamera(points, camera.aspect, camera.fov, defending() ? Math.PI : 0);
-      const k = Math.min(1, dt * 4);
-      upright.position.lerp(at.set(...goalAt.position), upright.set ? k : 1); upright.target.lerp(at.set(...goalAt.target), upright.set ? k : 1); upright.set = true;
-      camera.position.copy(upright.position); look.copy(upright.target);
-      if (zoom > 0.001) { const near = closeCamera(upright, field.ball.position); camera.position.lerp(at.set(...near.position), zoom); look.lerp(at.set(...near.target), zoom); }
-    }
+    // move to the shot for this moment
+    const to = shot(), k = cut ? 1 : 1 - Math.exp(-dt * to.pace);
+    camera.position.lerp(at.set(...to.position), k); look.lerp(at.set(...to.target), k); cut = false;
     camera.lookAt(look);
-    field.sun.position.z = -10 + follow.z; field.sun.target.position.z = 3 + follow.z;
+    field.sun.position.z = -13 + look.z; field.sun.target.position.z = look.z;
   }
 
-  function frame() {
-    const aspect = innerWidth / innerHeight, at = (defending() ? defenseCamera : playCamera)(teams.players.map((p) => p.at), aspect, camera.fov);
-    base.position.set(...at.position); base.target.set(...at.target);
-    camera.aspect = aspect; camera.updateProjectionMatrix();
+  /** Where the camera wants to be now: { position, target, pace }. */
+  function shot() {
+    const aspect = camera.aspect, tall = aspect < 1, yaw = defending() ? Math.PI : 0, z0 = offset(), ball = field.ball.position;
+    const spots = (men) => men.map((i) => { const r = teams.players[i].player.figure.root.position; return [r.x, 0, r.z]; });
+    const all = teams.players.map((_, i) => i);
+    const fit = (points, { pitch = 0.36, minWidth = 16, fill = 0.94, pace = 3.5 } = {}) => ({ ...frameShot(points, aspect, { yaw, pitch: tall ? 0.72 : pitch, fill, minWidth: tall ? Math.min(13, minWidth) : minWidth }), pace });
+
+    // a place kick: the posts are the thing to see
+    if (play?.kind === 'fieldgoal' && !play.loose && !play.returning) {
+      const g = NFL.field.goal, posts = { z: z0 + (NFL.field.length + NFL.field.endZone - play.ballOn) * YARD, half: (g.width * YARD) / 2, top: (g.crossbar + g.uprights) * YARD };
+      if (play.kick) kicked = ball;
+      return { ...kickShot({ x: 0, z: z0 - 8 * YARD }, posts, aspect, { ball: kicked, fov: camera.fov }), pace: 2.5 };
+    }
+    // before a play, and while the menu is up: the men round the ball, or everyone who can be thrown to
+    const near = all.filter((i) => { const t = teams.players[i].at; return Math.abs(t.x) < 7 && t.z < 6; });
+    const wide = all.filter((i) => i < 11 || near.includes(i));
+    // upright and defending, there is no one to pick out wide: the middle of the field and your own man
+    const yours = tall && defending() && play?.kind === 'scrimmage' ? [[play.d[control].x * YARD, 0, z0 + play.d[control].z * YARD]] : null;
+    if (!play || mode === 'ready') return fit(yours ? [...spots(near), ...yours] : spots(!play || play.O?.type === 'pass' || defending() ? wide : near), { minWidth: 20, fill: 0.96 });
+
+    // the ball with some room round it, and further on the way it is going
+    const around = (side = 6, on = 7, back = 5, way = 1) => [[ball.x - side, 0, ball.z], [ball.x + side, 0, ball.z], [ball.x, 2, ball.z + way * on], [ball.x, 0, ball.z - way * back]];
+    const way = play.holder?.side === 'defense' ? -1 : 1;
+    if (mode === 'after') {
+      // move in to see how it ended; after a pass nobody caught there is only a ball on the grass, so stay out
+      if (play.done.incomplete) {
+        const close = play.o.filter((a) => a.route && Math.hypot(a.x * YARD - ball.x, z0 + a.z * YARD - ball.z) < 12).map((a) => [a.x * YARD, 0, z0 + a.z * YARD]);
+        return fit([...around(4, 4, 4), ...close], { minWidth: 14, pace: 2 });
+      }
+      if (tall) return { ...fit(around(3.5, 3, 3), { minWidth: 9, pace: 3 }) };
+      return { ...closeCamera({ position: { x: 0, y: 9, z: defending() ? 20 : -20 }, target: { x: 0, y: 0, z: 0 } }, ball), pace: 3 };
+    }
+    // running with it (the quarterback in the pocket is still looking to throw)
+    if (play.carrier && !passing()) {
+      const points = around(6, 8, 4, way);
+      const man = defending() && play.carrier.side !== 'defense' ? play.d[control] : null;
+      if (man && Math.hypot(man.x - play.carrier.x, man.z - play.carrier.z) < 14) points.push([man.x * YARD, 0, z0 + man.z * YARD]);
+      return fit(points, { pitch: 0.34, minWidth: 14, pace: 5 });
+    }
+    if (play.air) {
+      const [x, z] = play.air.f.to;
+      return fit([[ball.x, 0, ball.z], [x * YARD - 4, 0, z0 + z * YARD], [x * YARD + 4, 0, z0 + z * YARD], [x * YARD, 2, z0 + z * YARD + 3]], { minWidth: 17, pace: 2.5 });
+    }
+    if (play.loose) return fit(around(8, 8, 6), { minWidth: 18 });
+    if (yours && play.O) return fit([...spots(near), ...yours], { minWidth: 20 });
+    if (play.O?.type === 'pass') return fit([...spots(play.o.filter((a) => a.route).map((a) => a.i)), ...spots([0])], { minWidth: 20, fill: 0.95 });
+    return fit(spots(near), { minWidth: 18, pace: 5 });
   }
 
+  function frame() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); cut = true; }
+
+  frame();
   const versus = `${teamName(match.mine)} vs ${teamName(match.theirs)}, at ${match.host.venue}.`, change = { id: 'teams', label: 'Change teams' };
   if (starter) say('Starter game', `${versus} One drive to win it. You have 4 tries to gain 10 yards, and any points win. We will tell you what works as you go.`, [{ id: 'start', label: 'Start the drive' }, change]);
   else say('Learn to play', `${versus} ${INTRO.join(' ')} Or play defense and stop them doing it.`, [{ id: 'start', label: 'Play offense' }, { id: 'defend', label: 'Play defense' }, change]);
@@ -503,8 +520,10 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
       undo?.();
     },
     resize: frame,
+    /** For the browser checks: move the drive to another spot or try, then show the menu for it. */
+    set(patch) { Object.assign(lesson.state, patch); lesson.learned = { run: true, pass: true }; showMenu(); },
     /** For the browser checks. */
-    info: () => ({ mode, side, control: play?.d && defending() ? project(play.d[control]) : null, t: play?.t ?? 0, ballOn: lesson.state.ballOn, over: !!lesson.over, thrown: !!play?.passed, receivers: receivers().map(project).map(({ x, y }) => [x, y]), meter: mode === 'meter' ? meter.stage : null, charging: !!charge, kind: play?.kind }),
+    info: () => ({ ball: (({ x, y }) => [x, y])(onto(field.ball.position)), mode, side, control: play?.d && defending() ? project(play.d[control]) : null, t: play?.t ?? 0, ballOn: lesson.state.ballOn, over: !!lesson.over, thrown: !!play?.passed, receivers: receivers().map(project).map(({ x, y }) => [x, y]), meter: mode === 'meter' ? meter.stage : null, charging: !!charge, kind: play?.kind }),
     sound,
     dispose() {
       for (const [el, name, fn] of events) el.removeEventListener(name, fn);

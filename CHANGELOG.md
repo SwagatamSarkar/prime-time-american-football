@@ -1,4 +1,14 @@
 # Changelog
+## 0.11.0 (Jan 1, not deployed)
+- **Kicks: you see the ball go past the posts.** From the line-up on, the camera sits behind the kicker, low, with the whole of the goal posts in view, and follows the kick. A good kick crosses between the uprights and flies on; a miss passes clearly wide; a short one comes down in front. A dotted trail shows the path. Only the drawing changed: whether a kick is good is decided as before.
+- **A closer camera** in the guided drives, one shot for each moment: the line-up (tighter on a run), the passer and receivers, the ball in the air, the ball carrier, and the end of the play. It moves smoothly between them. Figures are a little larger than life (larger again upright on a pass).
+- Upright and defending, the view before the throw is the middle of the field and your own player.
+- The "He was covered" style messages moved up, and the upright meter down, off the ball.
+- `node tools/views.cjs` takes pictures of each moment on a desktop and on an upright and a sideways phone, and reports a ball that is off screen or under a card.
+- The Field screen and Break tackles are unchanged. Computer games are unchanged: the fingerprints match.
+- Upright, a pass is still the smallest view: every receiver has to stay on screen.
+- Not verified: the camera's movement (checked as still pictures); a missed kick, an extra point and the other team's kick on screen; a real phone; frame rate.
+
 ## 0.10.2 (released Jan 1)
 - **Fixed: Sticks and Levels are worth calling.** Sticks: the slot runs an angle and the tight end a shallow drag. Levels: the slot crosses shallow. Over all defenses: Sticks 5.2 to 7.6 yards, Levels 4.9 to 8.6; against Rush the passer, about 2 to 7.
 - **The computer coach runs the ball more**, and calls Sticks and Levels a little less, so that computer games stay in range. Passing, running and tackling are no harder for you.

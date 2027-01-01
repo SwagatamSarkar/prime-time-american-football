@@ -253,5 +253,5 @@ renderer.setAnimationLoop((now) => {
   }
 });
 const countMeshes = (...roots) => { let n = 0; for (const r of roots) r.traverseVisible((o) => { if (o.isMesh) n++; }); return n; };
-window.__football = { state, dodge: () => dodge?.info(), lesson: () => learn?.info(), meshes: () => (state.screen === 'learn' ? countMeshes(learn.scene) : state.screen === 'field' || state.screen === 'home' ? countMeshes(field.scene) : countMeshes(player.figure.root, player.figure.body)),
+window.__football = { state, dodge: () => dodge?.info(), lesson: () => learn?.info(), setDrive: (v) => learn?.set(v), meshes: () => (state.screen === 'learn' ? countMeshes(learn.scene) : state.screen === 'field' || state.screen === 'home' ? countMeshes(field.scene) : countMeshes(player.figure.root, player.figure.body)),
   players: () => teams?.players.map((p) => { const v = p.player.figure.head.getWorldPosition(new THREE.Vector3()).project(fieldCamera); return { unit: p.unit, x: v.x, y: v.y }; }) ?? [], get frames() { return frames; }, get tier() { return tier(); }, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }) };

@@ -103,7 +103,7 @@ function applyTier() {
 
 /** Build what the screen on show needs. */
 function enter() {
-  if (state.screen === 'dodge') { if (!dodge) dodge = createDodge({ dom: renderer.domElement, shop, low: tier() === 'low', high: tier() === 'high', lod: lodFor(tier()) }); dodge.resize(); return; }
+  if (state.screen === 'dodge') { if (!dodge) dodge = createDodge({ dom: renderer.domElement, shop, low: tier() === 'low', high: tier() === 'high', lod: lodFor(tier()) }); dodge.resize(); $('dodgeSound').setAttribute('aria-pressed', dodge.sound.on); return; }
   if (state.screen === 'learn') { if (!learn) learn = createLearn({ starter: state.starter, dom: renderer.domElement, shop, low: tier() === 'low', high: tier() === 'high', lod: lodFor(tier()) }); learn.resize(); $('sound').setAttribute('aria-pressed', learn.sound.on); return; }
   if (state.screen === 'field' || state.screen === 'home') { if (!field) buildField(); frameField(); } else if (!player) { build(); frameCamera(); }
 }
@@ -175,6 +175,7 @@ $('toLearn').onclick = () => { state.starter = false; go('learn'); };
 $('toStarter').onclick = () => { state.starter = true; go('learn'); };
 $('learnBack').onclick = () => { dropLearn(); home(); };
 $('sound').onclick = () => { learn.sound.unlock(); $('sound').setAttribute('aria-pressed', learn.sound.toggle()); };
+$('dodgeSound').onclick = () => { dodge.sound.unlock(); $('dodgeSound').setAttribute('aria-pressed', dodge.sound.toggle()); };
 $('toDodge').onclick = () => go('dodge');
 $('dodgeBack').onclick = () => { dropDodge(); home(); };
 $('toSample').onclick = () => go('sample');

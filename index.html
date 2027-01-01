@@ -111,6 +111,12 @@
     #keys { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 170px) !important; }
     #dodgeScore { font-size: 12px; }
   }
+  /* a sideways phone is short: the meter goes above the players and the prompt below them, or away where a button says it */
+  @media (orientation: landscape) and (max-height: 500px) {
+    #meter { top: max(72px, 18%); }
+    #help { bottom: max(8px, env(safe-area-inset-bottom)); }
+    #learn:has(#choices button) #help { display: none; }
+  }
   @media (max-height: 400px) { button, select { padding: 5px 10px; min-height: 34px; font-size: 13px; } }
 </style>
 </head>
@@ -140,7 +146,7 @@
     <div id="keys" hidden><kbd data-k="up">↑</kbd><kbd data-k="left">←</kbd><kbd data-k="down">↓</kbd><kbd data-k="right">→</kbd></div>
   </div>
   <div id="dodge" hidden>
-    <div class="dodgeTop"><button id="dodgeBack">Menu</button><p id="dodgeScore"></p></div>
+    <div class="dodgeTop"><button id="dodgeBack">Menu</button><button id="dodgeSound" aria-pressed="true">Sound</button><p id="dodgeScore"></p></div>
     <p id="dodgeCue" aria-live="polite"></p><p id="dodgeFlash" aria-live="polite"></p>
     <button id="dodgeSprint">SPRINT<span><i id="dodgeStamina"></i></span></button>
     <div id="dodgeHelp" class="dodgeCard"><b>Get to the end zone</b><p>When a tackler lunges, swipe the way the prompt says:<br>left, right, or up to spin. Hold SPRINT to run faster.<br>Keys: ← → ↑ and Space.</p><button id="dodgeGo" class="main">Start</button></div>

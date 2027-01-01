@@ -1,4 +1,11 @@
 # Changelog
+## 0.9.1 (Jan 1; not released)
+- **Fixed: Break tackles follows the Sound setting**, and has its own Sound button.
+- **Fixed: on a sideways phone the prompts no longer cover the players.** The throw and kick bar sits higher, the "what to press" strip sits at the bottom, and it is hidden where a button already says it.
+- **Fixed: "Caught! Now run." no longer stays on screen** into the next play call.
+- Computer games are unchanged: the fingerprints match.
+- Seen with emulated touch in headless Chromium, upright and sideways.
+- Not verified: a real phone; how the sounds sound.
 ## 0.9.0 (released Jan 1)
 - **Starter game**, first on the menu in place of "Quick game": one drive from 25 yards out, any points win. Slower defenders, no turnovers or penalties, kinder catches and wider throw and kick targets.
 - **Break tackles**, a new test screen (`?view=dodge`): one runner, one tackler at a time, swipe left, right or up (spin), hold to sprint, with slow motion and impact. `src/dodge.js` is pure; `src/dodgeview.js` draws it.

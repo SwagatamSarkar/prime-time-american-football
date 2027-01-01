@@ -21,6 +21,12 @@ export function createSound() {
     hit: () => tone(120, 35, 0.32, 0.6),
     kick: () => tone(180, 60, 0.14, 0.6),
     whistle: () => { tone(2300, 2250, 0.28, 0.1, 'square'); },
+    // Break tackles
+    lunge: () => tone(880, 880, 0.08, 0.18),
+    cut: () => tone(380, 160, 0.09, 0.08, 'triangle'),
+    broke: () => tone(150, 40, 0.28, 0.5),
+    tackled: () => tone(110, 30, 0.4, 0.6),
+    td: () => tone(440, 880, 0.5, 0.25, 'square'),
     score: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.18, 0.2, 'square', i * 0.12)),
   };
   return {

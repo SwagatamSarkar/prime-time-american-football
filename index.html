@@ -101,7 +101,7 @@
   #dodgeSprint i { display: block; height: 100%; background: #63f08a; }
   .dodgeCard { position: fixed; left: 50%; top: 50%; translate: -50% -50%; width: min(88vw, 460px); background: rgba(8, 16, 30, 0.92); border-radius: 14px; padding: 14px 18px; text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; }
   .dodgeCard b { font-size: clamp(17px, 5vh, 24px); }
-  #help { position: fixed; left: 50%; translate: -50% 0; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 48px); display: flex; gap: 14px; white-space: nowrap; background: rgba(8, 16, 30, 0.88); border-radius: 10px; padding: 6px 12px; font-weight: 700; font-size: clamp(13px, 3.8vh, 18px); pointer-events: none; }
+  #help { display: flex; gap: 14px; white-space: nowrap; background: rgba(8, 16, 30, 0.88); border-radius: 10px; padding: 6px 12px; font-weight: 700; font-size: clamp(13px, 3.8vh, 18px); pointer-events: none; }
   #help span { display: flex; gap: 6px; align-items: center; }
   #help kbd { font: 800 1em system-ui, sans-serif; background: #ffd21f; color: #14161a; border-radius: 6px; padding: 2px 8px; }
   #meter { position: fixed; left: 50%; translate: -50% 0; top: 56%; width: min(60vw, 460px); text-align: center; font-weight: 900; text-shadow: 0 2px 6px #000; pointer-events: none; }
@@ -112,11 +112,65 @@
   #review { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(19%, 74px); max-width: min(36vw, 400px); width: max-content; background: rgba(8, 16, 30, 0.9); border-radius: 12px; padding: 8px 16px; font-weight: 700; font-size: clamp(13px, 3.8vh, 18px); pointer-events: none; }
   /* the review keeps to the left, clear of the ball carrier, and takes the place of the last one-line call */
   #learn:has(#review:not([hidden])) #feedback { display: none; }
+  #review.short .tip { display: none; }
   #review .good { color: #63f08a; }
   #review .bad { color: #ff9a6b; }
   #review .tip { color: #ffd21f; margin-top: 3px; }
-  /* a phone: where a button already says it, the hint card stays off the field */
-  @media (max-height: 500px), (orientation: portrait) { #learn:has(#choices button) #help { display: none; } }
+  /* the broadcast: along the foot a name card, the buttons and the score bug; a banner, the replay tag and the wipe */
+  #learn > #foot { display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+  #foot > * { max-width: 100%; }
+  #foot { position: relative; }
+  .bugrow { position: relative; }
+  #bug { display: flex; align-items: stretch; height: 34px; background: linear-gradient(#182235, #0b111c); border-top: 3px solid #d9a21b; border-radius: 4px; overflow: hidden; font-weight: 800; font-stretch: condensed; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+  .bug-team { display: flex; align-items: center; gap: 6px; padding: 0 0 0 10px; background: var(--c); color: var(--on); border-bottom: 3px solid var(--c2); min-width: 92px; letter-spacing: .04em; }
+  .bug-team i { width: 10px; height: 7px; border-radius: 50%; background: currentColor; }
+  .bug-team span { margin-left: auto; align-self: stretch; display: flex; align-items: center; justify-content: center; min-width: 30px; background: #000a; color: #fff; font-size: 19px; }
+  .bug-down, .bug-spot { display: flex; align-items: center; gap: 5px; padding: 0 10px; border-left: 1px solid #ffffff1f; }
+  .bug-down b { color: #ffd21f; }
+  .bug-spot small { font-size: 9px; letter-spacing: .1em; opacity: .65; }
+  #bugFlash { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; background: #d9a21b; color: #14161a; border-radius: 4px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
+  #card { display: flex; align-items: stretch; align-self: flex-start; background: rgba(11, 17, 28, 0.93); border-radius: 4px; overflow: hidden; white-space: nowrap; pointer-events: none; animation: slide .35s cubic-bezier(.2, .9, .2, 1); }
+  .card-team { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 10px; min-width: 46px; background: var(--c); color: var(--on); border-bottom: 4px solid var(--c2); }
+  .card-team small { font-size: 10px; font-weight: 700; }
+  .card-team b { font-size: 22px; line-height: 1.05; }
+  .card-name { display: flex; flex-direction: column; justify-content: center; padding: 4px 12px; min-width: 0; text-align: left; }
+  .card-name b { font-size: 16px; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; }
+  .card-name span { font-size: 11px; opacity: .7; overflow: hidden; text-overflow: ellipsis; }
+  .card-stats { display: flex; }
+  .card-stats div { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 9px; border-left: 1px solid #ffffff1f; }
+  .card-stats b { font-size: 16px; color: #ffd21f; }
+  .card-stats span { font-size: 9px; opacity: .65; letter-spacing: .1em; }
+  @keyframes slide { from { transform: translateX(-110%); } }
+  #banner { position: fixed; left: 0; right: 0; top: 17%; display: flex; justify-content: center; pointer-events: none; }
+  #banner div { display: flex; flex-direction: column; align-items: center; padding: 4px 28px 6px; background: var(--c); color: var(--on); border-block: 4px solid var(--c2); box-shadow: 0 10px 30px #0008; animation: rise .35s cubic-bezier(.2, .9, .2, 1); }
+  #banner b { font-size: min(46px, 7vh, 9vw); font-style: italic; font-weight: 900; line-height: 1.05; text-transform: uppercase; letter-spacing: .04em; }
+  #banner span { font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+  @keyframes rise { from { transform: scale(1.35); opacity: 0; } }
+  #skip { position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(76px, 13%); }
+  #rtag { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(76px, 13%); padding: 3px 12px; border-radius: 4px; background: #b0182e; font-weight: 900; letter-spacing: .2em; pointer-events: none; }
+  #wipe { position: fixed; inset: 0; pointer-events: none; opacity: 0; transform: translateX(-110%); background: linear-gradient(100deg, #0000 8%, var(--c2, #fff) 20%, var(--c, #fff) 28%, var(--c, #fff) 72%, var(--c2, #fff) 80%, #0000 92%); }
+  #wipe.go { animation: wipe .55s ease-in-out; }
+  @keyframes wipe { 0% { transform: translateX(-110%); opacity: 1; } 100% { transform: translateX(110%); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { #card, #banner div { animation: none; } #wipe.go { animation: none; } }
+  #learn.onair #feedback, #learn.onair #cue { display: none; }
+  #card.right { align-self: flex-end; }
+  #card.short .card-stats { display: none; }
+  #card.away { visibility: hidden; }
+  @media (orientation: portrait) { #banner { top: 13%; } #banner.low { top: 66%; } #card, #card.right { align-self: center; } #card.title { flex-wrap: wrap; justify-content: center; } #card.title .card-stats { flex-basis: 100%; justify-content: center; border-top: 1px solid #ffffff1f; } .card-stats div { padding: 0 6px; } .card-name { padding: 4px 8px; } .bug-team { min-width: 76px; } }
+  @media (max-height: 400px) { #bug { height: 28px; font-size: 13px; } .bug-team span { font-size: 16px; } #card .card-team b { font-size: 17px; } .card-name b { font-size: 13px; } .card-stats b { font-size: 13px; } }
+  /* where a button already says it, the hint card stays off the field */
+  #learn:has(#choices button) #help { display: none; }
+  /* a wide screen: the score bug takes the bottom left corner, beside the buttons, and adds no height */
+  @media (orientation: landscape) { #foot { align-self: stretch; } .bugrow { position: absolute; left: 0; bottom: 0; } #choices { min-height: 38px; } }
+  @media (orientation: landscape) and (max-width: 1099px), (orientation: landscape) and (max-height: 500px) {
+    #bug { flex-direction: column; height: auto; align-items: stretch; font-size: 12px; }
+    .bug-team { height: 19px; min-width: 84px; border-bottom: 0; border-left: 4px solid var(--c2); padding-left: 6px; }
+    .bug-team span { font-size: 14px; min-width: 24px; }
+    .bug-down { height: 18px; justify-content: center; border-left: 0; padding: 0 4px; }
+    .bug-spot { display: none; }
+    #card { margin-bottom: 20px; }
+  }
+  @media (orientation: landscape) and (max-height: 500px) { #learn.live .bugrow { visibility: hidden; } }
   #review.right { left: auto; right: max(12px, env(safe-area-inset-right)); }
   /* a wide screen: the review sits higher, wider and shorter, above the players' heads */
   @media (orientation: landscape) { #review { top: max(11%, 54px); max-width: min(48vw, 520px); } }
@@ -125,11 +179,13 @@
   @media (orientation: portrait) {
     .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #logo { max-height: 22vh; }
-    #help { flex-wrap: wrap; justify-content: center; white-space: normal; width: 94vw; bottom: max(8px, env(safe-area-inset-bottom)); font-size: 14px; }
+    #help { flex-wrap: wrap; justify-content: center; white-space: normal; max-width: 94vw; font-size: 14px; }
     #learn > .row { flex-wrap: wrap; }
     #meter { width: 82vw; top: 72%; }
     #review, #review.right { left: 50%; right: auto; translate: -50% 0; width: 86vw; max-width: 86vw; top: 19%; font-size: 15px; }
     #learn .panel { font-size: 14px; }
+    #card.short { align-self: flex-start; } #card.short.right { align-self: flex-end; }
+    #review.low { top: 63%; }
     #bookPlays, #bookPlays:has(.play:nth-child(6):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #keys { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 170px) !important; }
     #dodgeScore { font-size: 12px; }
@@ -137,7 +193,6 @@
   /* a sideways phone is short: the meter goes above the players and the prompt below them, or away where a button says it */
   @media (orientation: landscape) and (max-height: 500px) {
     #meter { top: max(72px, 18%); }
-    #help { bottom: max(8px, env(safe-area-inset-bottom)); }
   }
   @media (orientation: landscape) and (max-height: 400px) { #logo { max-height: 27vh; } #home { gap: 6px; } .versus { min-height: 30px; padding-block: 3px; } }
   @media (max-height: 400px) { button, select { padding: 5px 10px; min-height: 34px; font-size: 13px; } }
@@ -174,10 +229,10 @@
   <div id="learn" hidden>
     <div id="book" hidden><div id="bookTabs"></div><div id="bookPlays"></div></div>
     <div class="head"><button id="learnBack">Menu</button><button id="sound" aria-pressed="true">Sound</button><div class="panel"><strong id="situation"></strong><p id="coach" aria-live="polite"></p></div></div>
-    <div class="row" id="choices"></div>
+    <div id="foot"><div id="card" aria-live="polite" hidden></div><div id="help" hidden></div><div class="row" id="choices"></div><div class="bugrow"><span id="bugFlash" hidden></span><div id="bug" hidden></div></div></div>
+    <div id="banner" aria-live="polite" hidden></div><div id="rtag" hidden>REPLAY</div><button id="skip" hidden>Skip ›</button><div id="wipe"></div>
     <p id="cue" aria-live="polite"></p><p id="feedback" aria-live="polite"></p><div id="tags"></div>
     <div id="meter" hidden><div id="meterBar"><i id="meterZone"></i><b id="meterMark"></b></div><span id="meterLabel"></span></div>
-    <div id="help" hidden></div>
     <div id="review" aria-live="polite" hidden></div>
     <div id="keys" hidden><kbd data-k="up">↑</kbd><kbd data-k="left">←</kbd><kbd data-k="down">↓</kbd><kbd data-k="right">→</kbd></div>
   </div>

@@ -14,7 +14,7 @@ export function createTeams(scene, shop, { seed = 1, sculpted = true, kits = { h
       player.figure.root.position.set(at.x, 0, at.z);
       player.figure.root.rotation.y = at.turn;
       const base = POSES[at.stance];
-      return { player, at, unit, base, pose: { ...base }, phase: i * 1.7 + (unit === 'offense' ? 0 : 0.9) };
+      return { player, at, unit, number: man.number, base, pose: { ...base }, phase: i * 1.7 + (unit === 'offense' ? 0 : 0.9) };
     });
   });
   let t = 0;

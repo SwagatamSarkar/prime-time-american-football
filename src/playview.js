@@ -188,5 +188,5 @@ export function createPlayView({ ball }) {
     }
   }
 
-  return { reset, update };
+  return { reset, update, trail: dots };
 }

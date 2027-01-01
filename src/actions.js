@@ -40,6 +40,9 @@ export function throwPose(age) {
   return blend(a, b, smooth((age - t0) / (t1 - t0)));
 }
 
+/** Both arms up: a player who has just made a play. */
+export const CHEER = { hipsY: 0.87, hipsZ: 0, pitch: -0.05, yaw: 0, handR: [-0.5, 2.05, 0.08], handL: [0.5, 2.05, 0.08], elbowR: [-1, 0.2, 0], elbowL: [1, 0.2, 0], footR: [-0.26, 0, -0.02], footL: [0.26, 0, 0.04], lookAt: [0, 2, 5] };
+
 // --- the catch ---
 export const REACH_TIME = 0.55; // seconds before the ball arrives that the hands start to go up
 const SHOULDER = [0, 1.45, 0.02], ARM = 0.66;

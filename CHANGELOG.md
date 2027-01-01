@@ -1,4 +1,15 @@
 # Changelog
+
+## 0.13.0 (not yet released)
+- **A score bug:** both teams in their colours with the score, the down and distance and where the ball is, and a "First down" flash. There is no game clock, as the guided drives have none. On a short sideways screen it steps aside while the ball is live.
+- **Instant replay** after a big play (touchdown, interception, fumble, sack, safety, a gain of 12 yards or more, a loss of 3 or more, a field goal or a miss), from a low camera with slow motion at the moment that matters. A kick is shown again from behind the posts. A Replay button plays any other play again. Skip it with the button, a tap or Space.
+- **Cutaways:** a drive opens high over the stadium with who is playing; a big play gets a banner, then a close-up of the player who made it, arms up.
+- **Cards:** the name, number, position and drive numbers of the player who made each play, and a summary when the drive ends. Players' names are invented (`src/names.js`).
+- **Fixed: a touchdown from scrimmage is called one.** The review said "Gained 1 yard" and the scoring sound did not play.
+- The review and the name card take the side of the screen where they cover no players. The hint bar is hidden where a button already says it.
+- `tools/views.cjs` also pictures the opening, the banner, close-up, replays and drive summary.
+- Computer games are unchanged: the fingerprints match.
+- Not verified: the replay and cutaways in motion by a person (checked as still pictures); a real phone; frame rate and memory with a replay recorded.
 ## 0.12.0 (released Jan 1)
 - **Running is clearer and smoother.** A planted foot stays where it was put down (the stride is now timed to the ground covered), knees lift, arms pump with bent elbows against the legs, runners lean into turns, and blockers take short steps when pushed.
 - **One move flows into the next** (stance, run, block, throw, reach, tackle) through the engine's carried momentum, as the baseball game does.

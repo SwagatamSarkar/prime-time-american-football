@@ -1,4 +1,4 @@
-# Prime Time American Football v0.12.0
+# Prime Time American Football v0.13.0
 
 ![Prime Time American Football: American football in your browser, presented like a TV broadcast](docs/banner.jpg)
 
@@ -20,6 +20,10 @@ It opens with a short Prime Time Games intro (tap or press a key to move on; `?i
 
 ![The closer view after the whistle, with the crowd behind the players](docs/screenshots/tackle.jpg)
 
+![After a touchdown: the scorer in close-up, with a name card and the score bug](docs/screenshots/close-up.jpg)
+
+![The instant replay from a low camera](docs/screenshots/replay.jpg)
+
 ### The game in three lines
 - You get 4 tries to move the ball 10 yards. Make it and you get 4 more.
 - Reach the far end for a touchdown (6 points, then a 1-point kick). Stuck but close? Kick a field goal (3).
@@ -40,6 +44,7 @@ It opens with a short Prime Time Games intro (tap or press a key to move on; `?i
 - **Starter game:** one drive to win, with slower defenders, no turnovers or penalties and wider targets.
 - **Break tackles:** run for the end zone and swipe past tacklers one at a time, with a sprint and slow motion.
 - **Throwing and kicking:** hold to charge a pass; three presses for a field goal.
+- **TV presentation:** a score bug, banners for big plays, close-ups, instant replays in slow motion, name cards with each player's numbers, a drive summary and an opening shot of the stadium.
 - **Review:** after each play, what went right, what went wrong and what to try next. Sound cues, with a Sound button.
 - **Learn to play:** a guided drive from 30 yards out. Steer the runner, tap a receiver to throw, pick from your coach's suggestions or the whole playbook, kick. Or defend: pick a defense, chase, dive, switch players.
 - **Playbook:** 16 offensive plays and six defenses, each with a small diagram.
@@ -100,6 +105,7 @@ node tools/make_art.cjs   # the banner, link preview, icon and README pictures (
 | `meters.js`, `commentary.js`, `smooth.js`, `sound.js` | throw and kick meters, the play review, smooth drawing, sound cues |
 | `diagram.js` | the playbook's pictures |
 | `flow.js` | one move flowing into the next |
+| `tv.js`, `graphics.js`, `replay.js`, `names.js` | the broadcast: what to show, the score bug and cards, the instant replay, invented players' names |
 | `intro.js`, `brand.js` | the opening, the lettering and logo |
 | `teams.js`, `setup.js`, `look.js` | the teams and kits, the setup screen, day, twilight and night |
 | `main.js`, `device.js`, `readout.js` | menu, device tiers, readout |

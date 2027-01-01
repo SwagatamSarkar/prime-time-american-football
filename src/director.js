@@ -58,3 +58,43 @@ export function highCamera({ from, to, width }, aspect, fov = 30) {
   const points = [-width / 2, width / 2].flatMap((x) => [[x, 0, from], [x, 0, to]]);
   return fitCamera(points, [0, 0, (from + to) / 2], { yaw: Math.PI / 2, pitch: 0.75, fov, aspect, fill: 0.94 });
 }
+
+/**
+ * The replay's camera: low and close, from the side on a wide screen and from in front on a tall one. `way` is the way the
+ * ball carrier is going (1 downfield).
+ */
+export function replayShot(ball, aspect, { way = 1, side = 1, limit = Infinity } = {}) {
+  const target = [ball.x, Math.max(1, ball.y * 0.8), ball.z];
+  // near the posts the tall screen's camera looks from behind instead, so that they are not in front of it
+  if (aspect < 1) return { position: [ball.x + side * 5, 4.2 + ball.y * 0.3, ball.z + (ball.z + way * 19 > limit ? -way : way) * 19], target };
+  return { position: [ball.x + side * 13, 2.6 + ball.y * 0.4, ball.z + way * 5], target };
+}
+
+/** The kick again, from behind the posts at `z`, looking back at the kicker. */
+export function postsShot(ball, z, aspect) {
+  const back = aspect < 1 ? 17 : 11;
+  return { position: [3.5, 7, z + back], target: [ball.x * 0.5, Math.max(1.5, ball.y * 0.7), Math.min(ball.z, z)] };
+}
+
+/** The way to look at `man` ([x, z]) with the fewest of `others` between: a yaw for `closeUp`, the camera's bearing from him. */
+export function clearYaw(man, others, prefer = 0) {
+  const blocked = (yaw) => others.reduce((n, [x, z]) => {
+    const dx = x - man[0], dz = z - man[1], along = dx * Math.sin(yaw) + dz * Math.cos(yaw), aside = Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw));
+    return n + (along > 0.3 && along < 8 && aside < 0.5 + along * 0.18 ? 1 : 0);
+  }, 0);
+  const tries = [0, 0.6, -0.6, 1.2, -1.2, 2, -2, Math.PI].map((d) => prefer + d);
+  return tries.reduce((best, yaw) => (blocked(yaw) < blocked(best) ? yaw : best), tries[0]);
+}
+
+/** A close shot of one player from `yaw`, drifting in over `k` from 0 to 1. He is placed above the card along the bottom. */
+export function closeUp(man, yaw, aspect, k = 0) {
+  const far = (aspect < 1 ? 9.5 : 7.6) - k * 0.8;
+  return { position: [man[0] + Math.sin(yaw) * far, 2.9, man[1] + Math.cos(yaw) * far], target: [man[0], 1.2, man[1]] };
+}
+
+/** The opening shot of a drive: high over the stadium, coming down to `to`, as `k` goes from 0 to 1. */
+export function openingShot(to, k) {
+  const e = k * k * (3 - 2 * k), from = { position: [34, 30, to.target[2] - 46], target: [0, 2, to.target[2] + 8] };
+  const mix = (a, b) => a.map((v, i) => v + (b[i] - v) * e);
+  return { position: mix(from.position, to.position), target: mix(from.target, to.target) };
+}

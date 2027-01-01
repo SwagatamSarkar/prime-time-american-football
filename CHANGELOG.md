@@ -1,4 +1,14 @@
 # Changelog
+## 0.12.0 (Jan 1)
+- **Running is clearer and smoother.** A planted foot stays where it was put down (the stride is now timed to the ground covered), knees lift, arms pump with bent elbows against the legs, runners lean into turns, and blockers take short steps when pushed.
+- **One move flows into the next** (stance, run, block, throw, reach, tackle) through the engine's carried momentum, as the baseball game does.
+- **Fixed: thin limbs in the guided drives.** The larger-than-life figures scaled the body but not the arm and leg bones or the pant, sock and glove pieces. All of them now grow together.
+- **Players:** pant legs cover the knee, gloves cover the fingers, linemen's sleeves have no gap at the elbow. Engine v0.27.0 (rounder shoulders, real hands on lighter figures, better distant joints).
+- **Cards keep off the players.** On phones the hint card goes where a button says the same thing; the review card sits higher and takes the side of the screen with fewer players behind it.
+- **A logo like the sister games':** README banner, app icon, link preview. `node tools/make_art.cjs` makes them and the README pictures.
+- `tools/views.cjs` also reports players under a card. Fixed `tools/actions.cjs`, which had stopped working.
+- Cost with 22 players: draw calls unchanged (511 Standard, 291 Low); triangles 2.80M to 2.84M on Standard, 0.50M to 0.59M on Low. No test counts figure parts. Computer games are unchanged: the fingerprints match.
+- Not verified: the movement itself by a person (checked as still frames and by a foot-slip test); a real phone; frame rate on a real device.
 ## 0.11.0 (released Jan 1)
 - **Kicks: you see the ball go past the posts.** From the line-up on, the camera sits behind the kicker, low, with the whole of the goal posts in view, and follows the kick. A good kick crosses between the uprights and flies on; a miss passes clearly wide; a short one comes down in front. A dotted trail shows the path. Only the drawing changed: whether a kick is good is decided as before.
 - **A closer camera** in the guided drives, one shot for each moment: the line-up (tighter on a run), the passer and receivers, the ball in the air, the ball carrier, and the end of the play. It moves smoothly between them. Figures are a little larger than life (larger again upright on a pass).

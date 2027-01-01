@@ -33,7 +33,7 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     teams?.dispose();
     teams = createTeams(field.scene, shop, { sculpted: !low, kits: side === 'offense' ? { home: match.myKit, away: match.theirKit } : { home: match.theirKit, away: match.myKit } });
     teams.setLod(lod);
-    for (const t of teams.players) { const root = t.player.figure.root; root.rotation.order = 'YXZ'; t.fall = 0; t.scale = root.scale.x; }
+    for (const t of teams.players) { const root = t.player.figure.root; root.rotation.order = 'YXZ'; t.fall = 0; }
   }
   dress('offense');
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 600);
@@ -63,10 +63,12 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
   let before = null, charge = null, throwPower, meter = null, wasNow = false;
   const sound = createSound();
   let seen = {};
+  let shown = 0; // seconds the review has been up, until it has picked its side of the screen
   const showReview = (v) => {
     const rows = (list, cls, sign) => list.map((t) => `<p class="${cls}">${sign} ${t}</p>`).join('');
     $('review').innerHTML = v ? rows(v.good, 'good', '✓') + rows(v.bad, 'bad', '✗') + (v.tip ? `<p class="tip">Next time: ${v.tip}</p>` : '') : '';
     $('review').hidden = !v;
+    $('review').classList.remove('right'); shown = 0;
   };
   let side = 'offense', control = 4, dive = false, seenThrow, seenCatch;
   const defending = () => side === 'defense';
@@ -441,11 +443,17 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     // bigger figures than life, more so on a narrow screen
     // (upright, a pass has to show every receiver, so the camera cannot come closer: the figures grow instead)
     const size = camera.aspect < 1 ? (play?.kind === 'scrimmage' && play.O.type === 'pass' && (mode === 'ready' || passing()) ? 1.75 : 1.35) : 1.15;
-    for (const t of teams.players) t.player.figure.root.scale.setScalar(size * t.scale);
+    for (const t of teams.players) t.player.resize(size);
     // move to the shot for this moment
     const to = shot(), k = cut ? 1 : 1 - Math.exp(-dt * to.pace);
     camera.position.lerp(at.set(...to.position), k); look.lerp(at.set(...to.target), k); cut = false;
     camera.lookAt(look);
+    // once the camera has moved to the end of the play, the review goes to whichever side hides fewer players
+    if (shown < 1 && !$('review').hidden && play && (shown += dt) >= 1) {
+      const r = $('review').getBoundingClientRect(), spots = play.men.map(project);
+      const behind = (left) => spots.filter((p) => p.x >= left && p.x <= left + r.width && p.y >= r.top && p.y <= r.bottom).length;
+      $('review').classList.toggle('right', behind(innerWidth - r.right) < behind(r.left));
+    }
     field.sun.position.z = -13 + look.z; field.sun.target.position.z = look.z;
   }
 
@@ -523,7 +531,7 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     /** For the browser checks: move the drive to another spot or try, then show the menu for it. */
     set(patch) { Object.assign(lesson.state, patch); lesson.learned = { run: true, pass: true }; showMenu(); },
     /** For the browser checks. */
-    info: () => ({ ball: (({ x, y }) => [x, y])(onto(field.ball.position)), mode, side, control: play?.d && defending() ? project(play.d[control]) : null, t: play?.t ?? 0, ballOn: lesson.state.ballOn, over: !!lesson.over, thrown: !!play?.passed, receivers: receivers().map(project).map(({ x, y }) => [x, y]), meter: mode === 'meter' ? meter.stage : null, charging: !!charge, kind: play?.kind }),
+    info: () => ({ ball: (({ x, y }) => [x, y])(onto(field.ball.position)), mode, side, control: play?.d && defending() ? project(play.d[control]) : null, t: play?.t ?? 0, ballOn: lesson.state.ballOn, over: !!lesson.over, thrown: !!play?.passed, men: play ? play.men.map(project).map(({ x, y }) => [x, y]) : [], receivers: receivers().map(project).map(({ x, y }) => [x, y]), meter: mode === 'meter' ? meter.stage : null, charging: !!charge, kind: play?.kind }),
     sound,
     dispose() {
       for (const [el, name, fn] of events) el.removeEventListener(name, fn);

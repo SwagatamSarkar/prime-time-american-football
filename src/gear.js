@@ -67,18 +67,22 @@ function clothPieces(kit, sleeved) {
       paint(new THREE.SphereGeometry(0.105, seg(24, 12), seg(10), 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5).scale(1, 0.72, 1), kit.jersey),
       turned([[0.105, 0], [0.098, 0.07], [0.094, 0.09], [0.088, 0.118], [0.084, 0.135], [0.08, 0.15]], (_, y) => (y > 0.118 ? kit.stripe : y > 0.09 ? kit.trim : kit.jersey)),
     ])]);
-    pieces.push(['thigh' + s, turned([[0.082, -0.01], [0.112, 0.06], [0.114, 0.15], [0.102, 0.25], [0.083, 0.35], [0.08, 0.41], [0.087, 0.455], [0.087, 0.51], [0.085, 0.548], [0.06, 0.552]], (phi) => stripe(phi, kit.pants), 40)]);
+    pieces.push(['thigh' + s, turned([[0.082, -0.01], [0.112, 0.06], [0.114, 0.15], [0.102, 0.25], [0.083, 0.35], [0.081, 0.41], [0.08, 0.455], [0.06, 0.475]], (phi) => stripe(phi, kit.pants), 40)]);
+    // the pant leg over the knee, laid along the shin so it bends with the leg
+    pieces.push(['knee' + s, turned([[0, -0.084], [0.055, -0.07], [0.074, -0.032], [0.078, 0.01], [0.077, 0.05], [0.076, 0.072], [0.073, 0.084], [0.06, 0.086]], (phi, y) => (y > 0.05 && y < 0.08 ? kit.trim : stripe(phi, kit.pants)), 40)]);
     pieces.push(['sock' + s, turned([[0.074, -0.015], [0.081, 0.06], [0.083, 0.095], [0.086, 0.13], [0.075, 0.23], [0.062, 0.32], [0.061, 0.34], [0.067, 0.345], [0.062, 0.385], [0.05, 0.4]], (_, y) => (y > 0.343 ? 0xf4f4f2 : y > 0.06 && y < 0.095 ? kit.stripe : kit.socks))]);
     // Linemen wear a dark compression sleeve over the whole arm. Others keep the rig's bare arms: a skin-coloured layer on
     // top of them showed ragged edges where the two surfaces crossed.
     if (sleeved) {
       pieces.push(['bicep' + s, turned([[0.072, 0.04], [0.082, 0.11], [0.083, 0.18], [0.072, 0.27], [0.062, 0.36], [0.056, 0.395], [0, 0.41]], () => 0x1b1d23)]);
+      pieces.push(['elbow' + s, paint(new THREE.SphereGeometry(0.06, seg(16, 8), seg(12, 6)), 0x1b1d23)]);
       pieces.push(['forearm' + s, turned([[0, -0.03], [0.056, -0.012], [0.064, 0.05], [0.062, 0.11], [0.048, 0.21], [0.04, 0.29], [0.036, 0.31]], (_, y) => (y > 0.27 ? 0xf4f4f2 : 0x1b1d23))]);
     }
     const thumb = s === 'R' ? 1 : -1;
     pieces.push(['glove' + s, flat([
-      paint(new THREE.SphereGeometry(0.06, seg(18, 8), seg(14, 6)).scale(1, 1.22, 0.92).translate(0, 0.018, 0.004), kit.gloves),
-      paint(new THREE.CapsuleGeometry(0.02, 0.045, seg(3, 2), seg(10, 5)).rotateZ(thumb * -0.55).translate(thumb * 0.052, 0.01, 0.03), kit.gloves),
+      // long enough to cover the fingers of the rig's fist
+      paint(new THREE.SphereGeometry(0.052, seg(18, 8), seg(14, 6)).scale(1, 1.5, 1.1).translate(0, 0.052, 0.018), kit.gloves),
+      paint(new THREE.CapsuleGeometry(0.02, 0.045, seg(3, 2), seg(10, 5)).rotateZ(thumb * -0.55).translate(thumb * 0.048, 0.032, 0.046), kit.gloves),
       turned([[0.049, -0.105], [0.0495, -0.08], [0.05, -0.06], [0.054, -0.04]], (_, y) => (y < -0.08 ? 0xf4f4f2 : kit.gloves), 20),
     ])]);
   }
@@ -150,14 +154,15 @@ export function createGearShop({ env = null, lite = false } = {}) {
     const parts = [body, helmet, numbers, ...(visor ? [visor] : [])];
     return {
       update() {
-        const h = spec.height, root = figure.root;
+        const root = figure.root, h = Math.abs(root.scale.y); // his height as drawn, enlarged or not
         const fit = (o) => o.scale.set(h * thick, h, h * thick);
         for (const s of ['R', 'L']) {
           const arm = figure.joints['arm' + s], leg = figure.joints['leg' + s];
           place(bones['cap' + s], root, arm.a, arm.b, 0); bones['cap' + s].scale.setScalar(h * thick);
           place(bones['thigh' + s], root, leg.a, leg.b); fit(bones['thigh' + s]);
           place(bones['sock' + s], root, leg.b, leg.c, 0.11); fit(bones['sock' + s]);
-          if (sleeved) { place(bones['bicep' + s], root, arm.a, arm.b); fit(bones['bicep' + s]); place(bones['forearm' + s], root, arm.b, arm.c); fit(bones['forearm' + s]); }
+          place(bones['knee' + s], root, leg.b, leg.c); fit(bones['knee' + s]);
+          if (sleeved) { place(bones['elbow' + s], root, arm.a, arm.b, 1); bones['elbow' + s].scale.setScalar(h * thick); place(bones['bicep' + s], root, arm.a, arm.b); fit(bones['bicep' + s]); place(bones['forearm' + s], root, arm.b, arm.c); fit(bones['forearm' + s]); }
           place(bones['glove' + s], root, arm.b, arm.c, 1); bones['glove' + s].scale.setScalar(h * (0.8 + 0.2 * thick));
         }
       },

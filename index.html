@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Prime Time American Football</title>
+<meta name="description" content="American football in your browser, presented like a TV broadcast. No install, no account.">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta property="og:title" content="Prime Time American Football">
+<meta property="og:description" content="American football in your browser, presented like a TV broadcast.">
+<meta property="og:image" content="https://swagatamsarkar.github.io/prime-time-american-football/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   * { box-sizing: border-box; margin: 0; }
   html, body { height: 100%; overflow: hidden; background: #0b1626; color: #fff; font: 15px/1.35 system-ui, sans-serif; touch-action: none; }
@@ -108,14 +115,20 @@
   #review .good { color: #63f08a; }
   #review .bad { color: #ff9a6b; }
   #review .tip { color: #ffd21f; margin-top: 3px; }
+  /* a phone: where a button already says it, the hint card stays off the field */
+  @media (max-height: 500px), (orientation: portrait) { #learn:has(#choices button) #help { display: none; } }
+  #review.right { left: auto; right: max(12px, env(safe-area-inset-right)); }
+  /* a wide screen: the review sits higher, wider and shorter, above the players' heads */
+  @media (orientation: landscape) { #review { top: max(11%, 54px); max-width: min(48vw, 520px); } }
+  @media (orientation: landscape) and (max-height: 500px) { #review { font-size: 13px; padding: 6px 12px; } }
   /* an upright screen: fewer columns, and the bars wrap */
   @media (orientation: portrait) {
     .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #logo { max-height: 22vh; }
-    #help { flex-wrap: wrap; justify-content: center; white-space: normal; width: 94vw; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 96px); font-size: 14px; }
+    #help { flex-wrap: wrap; justify-content: center; white-space: normal; width: 94vw; bottom: max(8px, env(safe-area-inset-bottom)); font-size: 14px; }
     #learn > .row { flex-wrap: wrap; }
     #meter { width: 82vw; top: 72%; }
-    #review { left: 50%; translate: -50% 0; width: 86vw; max-width: 86vw; top: 19%; font-size: 15px; }
+    #review, #review.right { left: 50%; right: auto; translate: -50% 0; width: 86vw; max-width: 86vw; top: 19%; font-size: 15px; }
     #learn .panel { font-size: 14px; }
     #bookPlays, #bookPlays:has(.play:nth-child(6):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #keys { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 170px) !important; }
@@ -125,7 +138,6 @@
   @media (orientation: landscape) and (max-height: 500px) {
     #meter { top: max(72px, 18%); }
     #help { bottom: max(8px, env(safe-area-inset-bottom)); }
-    #learn:has(#choices button) #help { display: none; }
   }
   @media (orientation: landscape) and (max-height: 400px) { #logo { max-height: 27vh; } #home { gap: 6px; } .versus { min-height: 30px; padding-block: 3px; } }
   @media (max-height: 400px) { button, select { padding: 5px 10px; min-height: 34px; font-size: 13px; } }

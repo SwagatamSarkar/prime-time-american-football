@@ -13,6 +13,7 @@ export function createPlayer(scene, { kit, spec, shop, sculpted = true, localLoo
   const gear = shop.dress(figure, kit, spec);
   const v = () => new THREE.Vector3();
   const buf = { handR: v(), handL: v(), footR: v(), footL: v(), elbowR: v(), elbowL: v(), lookAt: v() };
+  let size = 1;
   const look = (at) => { buf.lookAt.fromArray(at); if (localLook) { figure.root.updateMatrixWorld(true); figure.root.localToWorld(buf.lookAt); } return buf.lookAt; };
   return {
     figure, gear,
@@ -21,11 +22,14 @@ export function createPlayer(scene, { kit, spec, shop, sculpted = true, localLoo
       const set = (k) => (p[k] ? buf[k].fromArray(p[k]) : null);
       figure.update({
         dt, hipsY: p.hipsY, hipsX: 0, hipsZ: p.hipsZ, pitch: p.pitch, yaw: p.yaw, roll: 0,
+        shoeR: p.shoeR ? { pitch: p.shoeR } : null, shoeL: p.shoeL ? { pitch: p.shoeL } : null,
         handR: set('handR'), handL: set('handL'), footR: set('footR'), footL: set('footL'), elbowR: set('elbowR'), elbowL: set('elbowL'),
         lookAt: p.lookAt ? look(p.lookAt) : null,
       });
       gear.update();
     },
+    /** Draw him `times` larger than life: bones, limbs, kit and shoes together. */
+    resize(times) { if (times !== size) { size = times; figure.setKit({ height: spec.height * times }); } },
     dispose() { gear.dispose(); figure.dispose(); },
   };
 }

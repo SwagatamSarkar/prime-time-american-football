@@ -4,7 +4,9 @@ import * as THREE from 'three';
 import { YARD } from './playbook.js';
 import { ballPosition } from './play.js';
 import { ballAt } from './ball.js';
-import { poseFor } from './anim.js';
+import { poseFor, cadence } from './anim.js';
+import { createFlow } from './flow.js';
+import { POSES } from './poses.js';
 import * as act from './actions.js';
 import { kickPath } from './kickview.js';
 import { NFL } from './rules/nfl.js';
@@ -35,7 +37,10 @@ export function createPlayView({ ball }) {
     air = null; since = 0; end = null;
     for (const m of dots) m.visible = false;
     ball.rotation.set(0, 0, 0);
-    players.forEach((t, i) => { t.run ??= i * 1.7; t.fall = 0; t.player.figure.root.rotation.x = t.player.figure.root.rotation.z = 0; });
+    players.forEach((t, i) => {
+      t.run ??= i * 0.37; t.fall = 0; t.lean = 0; t.flow ??= createFlow(); t.flow.reset(); t.flow.step(POSES[t.at.stance], 'stance', 0);
+      t.player.figure.root.rotation.x = t.player.figure.root.rotation.z = 0;
+    });
   }
 
   const toLocal = (root, x, y, z) => { root.updateMatrixWorld(true); return root.worldToLocal(v.set(x, y, z)).toArray(); };
@@ -75,6 +80,7 @@ export function createPlayView({ ball }) {
       // the two the ball is going to: the man it was thrown to, and any defender close enough to contest it
       const near = flying && !thrower && (flying.receiver === man || (man.side === 'defense' && !man.blocker && Math.hypot(man.x - flying.f.to[0], man.z - flying.f.to[1]) < 1.8));
 
+      const was = facing;
       if (thrower && !downed) facing = turn(facing, Math.atan2(air.f.to[0] - man.x, air.f.to[1] - man.z), dt * 14);
       else if (tackler) facing = turn(facing, Math.atan2(end.holder.x - man.x, end.holder.z - man.z), dt * 16);
       else if (speed > 0.7) facing = turn(facing, Math.atan2(vx, vz), dt * 10);
@@ -83,13 +89,18 @@ export function createPlayView({ ball }) {
       t.fall += ((!over && (man.down > 0.75 || man.dive > 0) ? 1 : over && t.fall > 0.5 && !downed && !tackler ? 1 : 0) - t.fall) * Math.min(1, dt * 8);
       let pitch = t.fall * act.FLAT * 0.93, roll = 0, lift = t.fall * 0.15;
 
-      t.run += speed * dt * 2.1;
+      // lean into a turn at speed
+      const spin = dt > 0 ? Math.atan2(Math.sin(facing - was), Math.cos(facing - was)) / dt : 0;
+      t.lean += (Math.max(-0.22, Math.min(0.22, spin * speed * 0.012)) - t.lean) * Math.min(1, dt * 7);
+      roll = -t.lean * (1 - t.fall);
+      if (speed > 0.3) t.run += cadence(speed) * dt;
       const holding = man === play.holder, gather = play.caughtAt === undefined ? 0 : 1 - (play.t - play.caughtAt + since) / 0.35;
-      let pose = poseFor({ stance: t.at.stance, live: true, speed, phase: t.run, carrying: false, blocking: !!(man.engaged || man.blocker) });
-      if (holding && man === play.carrier) pose = act.carryPose(pose, Math.max(0, gather));
+      let pose = poseFor({ stance: t.at.stance, live: true, speed, phase: t.run, carrying: false, blocking: !!(man.engaged || man.blocker), scale: Math.abs(root.scale.y) });
+      let move = man.engaged || man.blocker ? 'block' : speed < 0.7 ? 'stand' : 'run';
+      if (holding && man === play.carrier) { pose = act.carryPose(pose, Math.max(0, gather)); move += ' carry'; }
       else if (holding && passer(play, man)) pose = { ...act.throwPose(0), footR: pose.footR, footL: pose.footL, hipsY: pose.hipsY };
       if (t.fall > 0.05) pose = act.blend(pose, act.DIVING, t.fall);
-      if (thrower) pose = act.throwPose(thrown);
+      if (thrower) { pose = act.throwPose(thrown); move = 'throw'; }
 
       if (near) {
         const left = flying.f.time - flying.t;
@@ -98,6 +109,7 @@ export function createPlayView({ ball }) {
           root.position.set(x, 0, z); root.rotation.set(0, facing, 0);
           const [bx, by, bz] = ballAt(flying.f, flying.f.time);
           pose = act.reachPose(pose, toLocal(root, bx * YARD, by * YARD, z0 + bz * YARD), k);
+          move = 'reach';
         }
       }
       // hands stay out for a moment after a pass that was not held
@@ -108,6 +120,7 @@ export function createPlayView({ ball }) {
       }
 
       if (downed || tackler) {
+        move = tackler ? 'wrap' : 'downed';
         const amount = act.fallAmount(since - 0.08), dir = end.dir, dl = Math.hypot(...dir) || 1;
         const slide = (1 - Math.exp(-since * 4)) * 0.7;
         ({ pitch, roll } = act.fallAngles(dir, facing, amount));
@@ -124,7 +137,8 @@ export function createPlayView({ ball }) {
 
       root.position.set(x, lift, z);
       root.rotation.set(pitch, facing, roll);
-      t.player.pose(pose, dt);
+      // the throw is quick: the carry must not hold the arm back
+      t.player.pose(t.flow.step(pose, move, dt, thrower ? 30 : 14), dt);
     });
 
     placeBall(play, players, z0);

@@ -23,19 +23,24 @@ const SCREENS = {
       await page.waitForFunction(() => window.__football, null, { polling: 100 });
       const run = (ms) => page.clock.runFor(ms);
       const info = () => page.evaluate(() => window.__football.lesson());
-      // each picture also says whether the ball is off the screen or under a card, prompt or button
+      // each picture also says whether the ball is off the screen, and whether it or a player is under a card, prompt or button
       const hidden = () => page.evaluate(() => {
-        const [x, y] = window.__football.lesson().ball;
-        if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return `off screen (${Math.round(x)}, ${Math.round(y)})`;
-        const over = [...document.querySelectorAll('#learn .panel, #learn button, #review, #help, #meter, #cue, #feedback, #keys')].find((e) => {
-          if (e.closest('[hidden]') || !e.textContent.trim()) return false;
+        const { ball: [x, y], men } = window.__football.lesson();
+        const cards = [...document.querySelectorAll('#learn .panel, #learn button, #review, #help, #meter, #cue, #feedback, #keys')].filter((e) => !e.closest('[hidden]') && e.textContent.trim() && getComputedStyle(e).display !== 'none');
+        const under = (px, py) => cards.find((e) => {
           const range = document.createRange(); range.selectNodeContents(e);
           const r = (e.id === 'cue' || e.id === 'feedback' ? range : e).getBoundingClientRect();
-          return r.width && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+          return r.width && px >= r.left && px <= r.right && py >= r.top && py <= r.bottom;
         });
-        return over ? `under ${over.id || over.className || over.textContent.trim()}` : '';
+        const name = (e) => e.id || e.className || e.textContent.trim();
+        const out = [];
+        if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) out.push(`ball off screen (${Math.round(x)}, ${Math.round(y)})`);
+        else if (under(x, y)) out.push(`ball under ${name(under(x, y))}`);
+        const covered = men.map(([px, py]) => under(px, py)).filter(Boolean).map(name);
+        if (covered.length) out.push(`${covered.length} players under ${[...new Set(covered)].join(', ')}`);
+        return out.join('; ');
       });
-      const shot = async (name) => { await run(34); await page.screenshot({ path: `${outDir('views')}/${screen}-${name}.png` }); const h = await hidden(); if (h) console.log(`${screen}-${name}: ball ${h}`); };
+      const shot = async (name) => { await run(34); await page.screenshot({ path: `${outDir('views')}/${screen}-${name}.png` }); const h = await hidden(); if (h) console.log(`${screen}-${name}: ${h}`); };
       const press = async (id) => { await page.evaluate((i) => document.querySelector(`#choices button[data-id="${i}"]`).click(), id); await run(50); };
       const until = async (done, ms = 100) => { for (let i = 0; i < 200; i++) { const v = await info(); if (done(v)) return v; await run(ms); } throw new Error(`${screen}: timed out`); };
       await press('start');

@@ -1,11 +1,11 @@
 # Project state
-v0.11.0 (live), engine v0.25.0. See `HANDOFF.md` for next steps.
+v0.12.0 (not deployed; 0.11.0 is live), engine v0.27.0. See `HANDOFF.md` for next steps.
 
 ## Roadmap (phases from `docs/Plan.md`)
 | Phase | Status | Left |
 | --- | --- | --- |
 | 1. Figures, field, frame rate | Built; gate open | Frame rate readings from the MacBook Air M2 and iPhone 17 |
-| 2. One playable drive | Guided offense and defense, with prompts | Play test notes of Jan 1: kick view and camera done (0.11.0); players, sound, intro, tournament left (see `HANDOFF.md`) |
+| 2. One playable drive | Guided offense and defense, with prompts | Play test notes of Jan 1: kick view and camera done (0.11.0), players and running (0.12.0); broadcast depth, sound, intro, tournament left (see `HANDOFF.md`) |
 | 3. Full game | Rules and computer play built, not on screen; tutorial started | A full game on screen, rules guide, practice |
 | 4. Broadcast | First stadium and crowd | More stadiums, crowd reactions, score bug, replays, sound, win probability |
 | 5. Release | Not started | Review, fixes, public release, portal build |
@@ -25,6 +25,8 @@ v0.11.0 (live), engine v0.25.0. See `HANDOFF.md` for next steps.
 | Defensive drive (pure part) | `src/stop.js` |
 | Prompts and timing feedback | `src/cues.js` |
 | Running and blocking poses | `src/anim.js` |
+| One move flowing into the next | `src/flow.js` |
+| Banner, icon, link preview, README pictures | `tools/make_art.cjs` |
 | Throw, catch, tackle and dive; a play on screen | `src/actions.js`, `src/playview.js` |
 | Playbook diagrams | `src/diagram.js` |
 | Rules and penalties | `src/rules/` |

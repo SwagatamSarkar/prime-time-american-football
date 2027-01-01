@@ -1,4 +1,9 @@
 # Changelog
+## Prototype: break tackles (not released)
+- A separate test screen, "Break tackles" (`?view=dodge`): one runner, one tackler at a time, swipe left, right or up (spin), hold to sprint, slow motion and impact. `src/dodge.js` is pure; `src/dodgeview.js` draws it.
+- The full game, its rules and its fingerprints are unchanged.
+- Not verified: a real phone, touch, frame rate, sound, and whether it is fun.
+
 ## 0.8.0 (released Dec 31)
 - **A stadium.** A two-tier bowl with a seated crowd, both teams standing along their sidelines behind benches, sponsor boards with invented names on the front wall, a video board and lattice light towers. Stands between the camera and the field are hidden.
 - **Field:** lettering in both end zones and orange markers at their corners.

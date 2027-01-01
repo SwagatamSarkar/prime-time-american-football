@@ -7,11 +7,11 @@
 - v0.7.4 is merged into `main` and deployed (Dec 31, on Swagatam's word): Mesh toned down, Hitches helped (`CHANGELOG.md`).
 - v0.8.0 is merged into `main` and deployed (Dec 31, on Swagatam's word): visual pass done before the play test (stadium, crowd, blue sky, lower close view; lighting, crowd motion, boards and towers adapted from the baseball game). The live site loaded Learn to play, Field and Player with no console errors (headless Chromium, Mac GPU).
 - v0.9.0 is merged into `main` and deployed (Jan 1, on Swagatam's word): Swagatam's patch (Starter game, Break tackles, charged throws, kick meter, play review, sound, upright phones) plus two fixes (`CHANGELOG.md`). The live site loaded the menu, Starter game, Learn to play, Break tackles, Field and Player with no console errors (headless Chromium, Mac GPU). Ask before any further deploy.
-- v0.9.1 is merged into `main`, **not deployed** (Jan 1): Break tackles follows the Sound setting, sideways prompts no longer cover players, a stale "Caught!" call is cleared.
-- v0.10.0 is merged into `main`, **not deployed** (Jan 1, asked for by Swagatam): 16 pro and 16 college teams, setup screen, stadiums in the home colours, day, twilight and night. `src/teams.js`, `src/look.js`, `src/setup.js`. The baseball game is the reference for menus, venues and lighting. A deploy now ships 0.9.1 and 0.10.0.
+- v0.9.1 is merged into `main` and deployed with 0.10.0 (Jan 1): Break tackles follows the Sound setting, sideways prompts no longer cover players, a stale "Caught!" call is cleared.
+- v0.10.0 is merged into `main` and deployed (Jan 1, on Swagatam's word): 16 pro and 16 college teams, setup screen, stadiums in the home colours, day, twilight and night. `src/teams.js`, `src/look.js`, `src/setup.js`. The baseball game is the reference for menus, venues and lighting. The live site loaded the menu, Starter game, Learn to play, Break tackles, Field and Player with no console errors (headless Chromium, Mac GPU). Ask before any further deploy.
 - Possible next steps for teams (not asked for yet): team strengths, college rules, helmet logos, team names in the score and commentary.
 - Next session:
-  1. Ask for the play test of 0.9.0 on a real phone, upright and sideways: touch, frame rate, sound, charge and meter speeds, and whether Break tackles is fun.
+  1. Ask for the play test of 0.10.0 on a real phone, upright and sideways: touch, frame rate, sound, charge and meter speeds, and whether Break tackles is fun.
   2. Open question for Swagatam: the Starter game is very easy (a first Safe run with no steering scores for 116 of 200 seeds, and the menu always starts the same seed, where it scores). Make it harder or vary the seed?
   3. Older tuning, not changed (`node tools/passes.mjs`): Dig gains almost nothing against the six-man rush and is caught 31% of the time.
   4. Hold phase 3 (full game on screen) until the controls have been play-tested.

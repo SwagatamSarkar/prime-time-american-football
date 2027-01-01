@@ -1,5 +1,5 @@
 # Changelog
-## 0.10.0 (Jan 1; not released)
+## 0.10.0 (released Jan 1)
 - **Teams.** 16 invented pro teams (real cities, made-up names) and 16 invented colleges, each with its own colours, kits and stadium name. The home side wears its colour and the visitors wear white.
 - **Setup screen**, from the line under the logo on the menu, or "Change teams" before and after a drive: league, your team, the opponent, your stadium or theirs, and the time of day. The choice is remembered.
 - **Stadiums in the home colours:** end zones and their lettering, the front wall, most of the crowd, both sidelines and the video board. Pro stadiums have two tiers; college stadiums have one tall open stand.
@@ -8,7 +8,7 @@
 - Teams change only the look: every team plays with the same ratings. College games use the same (pro) rules. Computer games are unchanged: the fingerprints match.
 - Not done: helmet logos, city skylines or landmarks (the play camera sees little above the stands), weather.
 - Seen in still pictures from headless Chromium. Not verified: a real phone, frame rate, High graphics in motion.
-## 0.9.1 (Jan 1; not released)
+## 0.9.1 (released Jan 1)
 - **Fixed: Break tackles follows the Sound setting**, and has its own Sound button.
 - **Fixed: on a sideways phone the prompts no longer cover the players.** The throw and kick bar sits higher, the "what to press" strip sits at the bottom, and it is hidden where a button already says it.
 - **Fixed: "Caught! Now run." no longer stays on screen** into the next play call.

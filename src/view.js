@@ -3,16 +3,17 @@ import * as THREE from 'three';
 import { canvasTexture, skyTexture } from './stage.js';
 import { createStadium } from './stadium.js';
 import { YARD } from './playbook.js';
+import { lookFor } from './look.js';
 
 const WHITE = 'rgba(240,244,238,0.9)';
 
 /** The markings as one transparent picture: x across the field, y from the back of one end zone to the back of the other. */
-function markings(f, ppy) {
+function markings(f, ppy, host) {
   const long = f.length + 2 * f.endZone;
   return canvasTexture(Math.round(f.width * ppy), Math.round(long * ppy), (x, w, h) => {
     const line = 4 / 36; // four inches
     const box = (xy, zy, wy, hy, color = WHITE) => { x.fillStyle = color; x.fillRect(xy * ppy, zy * ppy, Math.max(1, wy * ppy), Math.max(1, hy * ppy)); };
-    for (const z of [0, f.length + f.endZone]) box(0, z, f.width, f.endZone, 'rgba(18,51,114,0.55)'); // end zones
+    for (const z of [0, f.length + f.endZone]) box(0, z, f.width, f.endZone, host ? `#${host.primary.toString(16).padStart(6, '0')}b0` : 'rgba(18,51,114,0.55)'); // end zones
     for (let y = 0; y <= f.length; y += 5) box(0, y + f.endZone - line / 2, f.width, y % f.length ? line : line * 2);
     box(0, 0, f.width, line * 2); box(0, long - line * 2, f.width, line * 2); // end lines
     box(0, 0, line * 3, long); box(f.width - line * 3, 0, line * 3, long); // sidelines
@@ -26,7 +27,7 @@ function markings(f, ppy) {
     // the end zones' lettering: each reads from the field, so the far one is turned round
     x.font = `italic 900 ${Math.round(f.endZone * ppy * 0.62)}px system-ui, sans-serif`;
     for (const [y, turn] of [[f.endZone / 2, 0], [long - f.endZone / 2, Math.PI]]) {
-      x.save(); x.translate(w / 2, y * ppy); x.rotate(turn); x.fillText('PRIME TIME', 0, 0, w * 0.8); x.restore();
+      x.save(); x.translate(w / 2, y * ppy); x.rotate(turn); x.fillText(host ? host.nick.toUpperCase() : 'PRIME TIME', 0, 0, w * 0.8); x.restore();
     }
     x.font = `700 ${Math.round(f.numberHeight * ppy * 1.35)}px "Arial Narrow", "Roboto Condensed", system-ui, sans-serif`;
     for (let y = 10; y < f.length; y += 10) {
@@ -53,9 +54,9 @@ function goalPosts(g, z, away, mat) {
  * The field scene. `rules` is a rule set (rules/nfl.js), `ballOn` the ball's yard line from the offense's own goal line.
  * Returns { scene, sun, bounds, dispose }.
  */
-export function createField(rules, { ballOn = 30, low = false, high = false } = {}) {
-  const f = rules.field, scene = new THREE.Scene();
-  scene.background = skyTexture(); // clear, with no haze
+export function createField(rules, { ballOn = 30, low = false, high = false, match = null } = {}) {
+  const f = rules.field, scene = new THREE.Scene(), look = lookFor(match?.time);
+  scene.background = skyTexture(look.sky); // clear, with no haze
   const from = -(ballOn + f.endZone) * YARD, to = (f.length + f.endZone - ballOn) * YARD, mid = (from + to) / 2, width = f.width * YARD;
 
   // grass to well past the field, mown in five-yard bands that line up with the yard lines
@@ -71,7 +72,7 @@ export function createField(rules, { ballOn = 30, low = false, high = false } = 
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: grass }));
   floor.receiveShadow = true;
 
-  const lines = markings(f, low ? 17 : 34); lines.anisotropy = 8;
+  const lines = markings(f, low ? 17 : 34, match?.host); lines.anisotropy = 8;
   const paintMat = new THREE.MeshLambertMaterial({ map: lines, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const painted = new THREE.Mesh(new THREE.PlaneGeometry(width, to - from).rotateX(-Math.PI / 2), paintMat);
   painted.position.set(0, 0.006, mid); painted.receiveShadow = true;
@@ -81,18 +82,18 @@ export function createField(rules, { ballOn = 30, low = false, high = false } = 
   ball.position.y = 0.09; ball.castShadow = true;
   scene.add(floor, painted, goalPosts(f.goal, from, -1, yellow), goalPosts(f.goal, to, 1, yellow), ball);
 
-  scene.add(new THREE.HemisphereLight(0xdcebff, 0x8a9462, 1.55));
-  const sun = new THREE.DirectionalLight(0xfff0d4, 2.6);
-  sun.position.set(14, 22, -10); sun.target.position.set(0, 0, 3);
+  scene.add(new THREE.HemisphereLight(look.hemiSky, look.hemiGround, look.hemi));
+  const sun = new THREE.DirectionalLight(look.sunColor, look.sun);
+  sun.position.set(look.sunAt[0], look.sunAt[1], -10); sun.target.position.set(0, 0, 3);
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 2;
   Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 18, bottom: -18, near: 1, far: 60 });
-  const rim = new THREE.DirectionalLight(0x9fc2ff, 0.8);
+  const rim = new THREE.DirectionalLight(look.rimColor, look.rim);
   rim.position.set(-8, 6, 10);
   scene.add(sun, sun.target, rim);
-  const stadium = createStadium({ from, to, width }, { low, high });
+  const stadium = createStadium({ from, to, width }, { low, high, match, look });
   scene.add(stadium.group);
-  scene.onBeforeRender = (renderer, _scene, camera) => stadium.shown(camera);
+  scene.onBeforeRender = (renderer, _scene, camera) => { renderer.toneMappingExposure = look.exposure; stadium.shown(camera); };
 
   return {
     scene, sun, ball, bounds: { from, to, width }, cheer: stadium.cheer,

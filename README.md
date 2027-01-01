@@ -1,10 +1,12 @@
-# Prime Time American Football v0.9.1
+# Prime Time American Football v0.10.0
 
 ![The Prime Time American Football logo](docs/screenshots/logo.jpg)
 
 **Play it:** https://swagatamsarkar.github.io/prime-time-american-football/
 
 **American football in your browser, presented like a TV broadcast.** A stylized 3D game (Three.js + Vite) on the Prime Time engine (pinned: v0.25.0). Nothing to install, no account, nothing sent anywhere. All teams and players are fictional.
+
+Pick from 16 pro and 16 college teams, play in your stadium or theirs, by day, at twilight or at night.
 
 **New to football? Start with "Starter game":** one drive from 25 yards, and any points win. Or "Learn to play": play one drive on offense (a run, then a pass, then plays your coach suggests or any from the playbook) or on defense (steer one player and stop them). The screen shows what to press and when, says whether you were in time, and explains each result in everyday words. The computer plays on easy.
 
@@ -96,6 +98,7 @@ npm run check      # everything, including browser checks (needs Playwright, see
 | `meters.js`, `commentary.js`, `smooth.js`, `sound.js` | throw and kick meters, the play review, smooth drawing, sound cues |
 | `diagram.js` | the playbook's pictures |
 | `intro.js`, `brand.js` | the opening, the lettering and logo |
+| `teams.js`, `setup.js`, `look.js` | the teams and kits, the setup screen, day, twilight and night |
 | `main.js`, `device.js`, `readout.js` | menu, device tiers, readout |
 
 ## Docs

@@ -5,7 +5,9 @@ const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/6
 const SIZES = [[844, 390], [844, 340], [667, 375], [667, 325], [932, 430], [568, 320], [390, 844], [390, 664], [375, 553], [430, 932]];
 
 const faults = (page) => page.evaluate(() => {
-  const els = [...document.querySelectorAll('.ui h1, .ui button, .ui select, .ui p')].filter((e) => e.getClientRects().length);
+  // the setup screen covers the menu, so only its own controls count while it is open
+  const root = document.getElementById('setup').hidden ? '.ui' : '#setup';
+  const els = [...document.querySelectorAll(`${root} h1, ${root} button, ${root} select, ${root} p`)].filter((e) => e.getClientRects().length);
   const out = [], boxes = els.map((e) => [e.textContent.trim().slice(0, 30), e.getBoundingClientRect(), e]);
   for (const [name, r, e] of boxes) {
     if (r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) out.push(`off screen: ${name}`);
@@ -28,13 +30,14 @@ const faults = (page) => page.evaluate(() => {
       page.setDefaultTimeout(SLOW);
       logPage(page, 'mobile', `${width}x${height}`);
       page.on('pageerror', (e) => errors.push(e.message));
-      for (const view of ['', '?view=sample', '?view=field', '?view=learn', '?view=learn&starter', '?view=dodge']) {
+      for (const view of ['', '?view=sample', '?view=field', '?view=learn', '?view=learn&starter', '?view=dodge', '?setup']) {
         await page.goto(base + view, { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => window.__football);
+        if (view === '?setup') await page.click('#toSetup');
         if (font) await page.addStyleTag({ content: `body, button, select { font-family: ${font} !important; }` });
         // measure the layout with the readout filled in
         if (view.endsWith('field')) await page.waitForFunction(() => document.getElementById('readout').textContent.includes('draw calls'));
-        const tag = `${width}x${height}${font ? '-wide' : ''}-${view ? view.split('=')[1] : 'menu'}`;
+        const tag = `${width}x${height}${font ? '-wide' : ''}-${view ? view.split(/[=?]/).pop() : 'menu'}`;
         await page.screenshot({ path: `${outDir('mobile')}/${tag}.png` });
         for (const f of await faults(page)) errors.push(`${tag}: ${f}`);
         if ((await page.evaluate(() => window.__football.tier)) !== 'low') errors.push(`${tag}: a phone is not on Low`);

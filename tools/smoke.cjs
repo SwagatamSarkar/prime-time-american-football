@@ -18,6 +18,15 @@ const { open, outDir, logPage, SLOW } = require('./lib/browser.cjs');
       if (phase !== 'studio') await page.click('#intro'); // the ident moves on by itself
     }
     await page.waitForSelector('#intro', { state: 'detached' });
+    // teams and stadium: a college night game away from home, then back to the default
+    await page.click('#toSetup');
+    await page.click('#setupLeague [data-v="college"]'); await page.selectOption('#setupTeam', 'owls'); await page.selectOption('#setupOpponent', 'yetis');
+    await page.click('#setupWhere [data-v="false"]'); await page.click('#setupTime [data-v="night"]'); await page.click('#setupDone');
+    if (!(await page.textContent('#toSetup')).includes('Owls vs Yetis')) errors.push('setup: the menu does not show the matchup');
+    await page.waitForFunction(() => window.__football.frames > 2);
+    await page.screenshot({ path: outDir('smoke') + '/menu-night.png' });
+    await page.click('#toSetup'); await page.screenshot({ path: outDir('smoke') + '/setup.png' });
+    await page.click('#setupLeague [data-v="pro"]'); await page.click('#setupWhere [data-v="true"]'); await page.click('#setupTime [data-v="day"]'); await page.click('#setupDone');
     await page.click('#toSample');
     for (const id of ['#poses button', '#builds button']) { const n = await page.locator(id).count(); for (let i = 0; i < n; i++) await page.locator(id).nth(i).click(); }
     for (const id of ['#kit', '#gear', '#gear', '#detail', '#detail', '#close']) await page.click(id);
@@ -42,6 +51,9 @@ const { open, outDir, logPage, SLOW } = require('./lib/browser.cjs');
     await page.setViewportSize({ width: 640, height: 360 });
     await page.click('#toLearn');
     const press = (id) => page.click(`#choices button[data-id="${id}"]`);
+    // teams can be changed from inside a game: the drive is set up again with the new ones
+    await press('teams'); await page.click('#setupTime [data-v="dusk"]'); await page.click('#setupDone');
+    await press('teams'); await page.click('#setupTime [data-v="day"]'); await page.click('#setupDone');
     await press('start');
     for (const id of ['run', 'pass']) {
       await press(id); await press('go');

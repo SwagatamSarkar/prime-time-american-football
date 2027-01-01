@@ -14,6 +14,7 @@ import { targets, runCue, chaseCue, gradeThrow, gradeDive, pressed, arrows, symb
 import { diagram, pages, describe } from './diagram.js';
 import { snapshot, between } from './smooth.js';
 import { createSound } from './sound.js';
+import { teamName } from './teams.js';
 import { MOST, LEAST_HOLD, chargeYards, tolerance, gradeCharge, needPower, ACCURATE, createMeter, stepMeter, pressMeter } from './meters.js';
 import { fieldGoalDistance } from './kicks.js';
 import { review } from './commentary.js';
@@ -21,16 +22,16 @@ import { createStop, stopMenu, beginStop, finishStop, stopSituation } from './st
 
 const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], a: [-1, 0], d: [1, 0], w: [0, 1], s: [0, -1] };
 
-export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = false }) {
+export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = false, match, onTeams }) {
   const $ = (id) => document.getElementById(id);
   const origin = starter ? STARTER_START : START; // the yard line at the middle of the world
-  const field = createField(NFL, { ballOn: starter ? STARTER_START : START, low, high });
+  const field = createField(NFL, { ballOn: starter ? STARTER_START : START, low, high, match });
   field.sun.castShadow = !low;
-  // you wear blue on both sides of the ball
+  // you wear your own kit on both sides of the ball
   let teams = null;
   function dress(side) {
     teams?.dispose();
-    teams = createTeams(field.scene, shop, { sculpted: !low, kits: side === 'offense' ? { home: 'home', away: 'away' } : { home: 'away', away: 'home' } });
+    teams = createTeams(field.scene, shop, { sculpted: !low, kits: side === 'offense' ? { home: match.myKit, away: match.theirKit } : { home: match.theirKit, away: match.myKit } });
     teams.setLod(lod);
     for (const t of teams.players) { const root = t.player.figure.root; root.rotation.order = 'YXZ'; t.fall = 0; t.scale = root.scale.x; }
   }
@@ -249,6 +250,7 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     drawPaths(); lines(); place();
     const m = defending() ? stopMenu(lesson) : menu(lesson);
     const other = lesson.over && !starter ? [{ id: defending() ? 'start' : 'defend', label: defending() ? 'Play offense' : 'Play defense' }] : [];
+    if (lesson.over) other.push({ id: 'teams', label: 'Change teams' });
     say(where(), message ? `${message} ${m.text}` : m.text, [...m.choices, ...other]);
     message = '';
   }
@@ -262,6 +264,7 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
   }
 
   function act(id) {
+    if (id === 'teams') return onTeams();
     if (id === 'start') return startDrive('offense');
     if (id === 'defend') return startDrive('defense');
     if (id === 'again') return startDrive(side, seed + 1);
@@ -481,8 +484,9 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = fal
     camera.aspect = aspect; camera.updateProjectionMatrix();
   }
 
-  if (starter) say('Starter game', 'One drive to win it. You have 4 tries to gain 10 yards, and any points win. We will tell you what works as you go.', [{ id: 'start', label: 'Start the drive' }]);
-  else say('Learn to play', `${INTRO.join(' ')} Or play defense and stop them doing it.`, [{ id: 'start', label: 'Play offense' }, { id: 'defend', label: 'Play defense' }]);
+  const versus = `${teamName(match.mine)} vs ${teamName(match.theirs)}, at ${match.host.venue}.`, change = { id: 'teams', label: 'Change teams' };
+  if (starter) say('Starter game', `${versus} One drive to win it. You have 4 tries to gain 10 yards, and any points win. We will tell you what works as you go.`, [{ id: 'start', label: 'Start the drive' }, change]);
+  else say('Learn to play', `${versus} ${INTRO.join(' ')} Or play defense and stop them doing it.`, [{ id: 'start', label: 'Play offense' }, { id: 'defend', label: 'Play defense' }, change]);
   lines(); place();
 
   return {

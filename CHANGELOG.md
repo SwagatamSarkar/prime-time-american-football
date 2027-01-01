@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.14.0 (Jan 1, 2027)
+## 0.14.0 (released Jan 1)
 - **New sound, in place of the beeps,** built as in the baseball game on the engine's synth. Everything is still made in code, with no audio files.
 - **A home crowd** that murmurs with voices in it, rises on late downs, near the goal line and with a pass in the air, and cheers, groans or gasps for the home team.
 - **The field:** the quarterback's "hut", the snap, pads meeting, the man going down on the grass, the throw, the catch, the ball dropping, the kick and a pea whistle.

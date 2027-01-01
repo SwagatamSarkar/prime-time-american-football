@@ -54,7 +54,7 @@ export function createDodge({ dom, shop, low, high, lod, match }) {
     $('dodgeNext').textContent = o.td ? 'Next round' : 'Run again';
     $('dodgeEnd').hidden = false; $('dodgeCue').textContent = '';
   }
-  const again = () => { if (!run.over) return; if (run.over.td) round++; else { round = 1; seed++; } start(); };
+  const again = () => { if (!run.over) return; sound.unlock(); sound.play('whistle'); if (run.over.td) round++; else { round = 1; seed++; } start(); };
 
   const pose = (player, at, speed, ph, carrying) => {
     const p = speed > 0.5 ? stride(speed, ph, carrying) : { ...stride(0, 0, carrying) };
@@ -129,7 +129,7 @@ export function createDodge({ dom, shop, low, high, lod, match }) {
         else if (e.type === 'move') sound.play('cut');
         else if (e.type === 'broke') { stop = 0.09; slow = 0.45; shake = 1; sound.play('broke'); navigator.vibrate?.(40); flash(e.perfect ? 'PERFECT! +100' : 'BROKE THE TACKLE +50', true); field.cheer(); }
         else if (e.type === 'tackled') { shake = 1.4; sound.play('tackled'); navigator.vibrate?.(90); flash('', false); }
-        else if (e.type === 'td') { field.cheer(); sound.play('td'); }
+        else if (e.type === 'td') { field.cheer(); sound.play('whistle'); sound.react({ crowd: ['cheer', 1], music: 'fanfare' }); }
       }
       if (!done && run.over) setTimeout(end, 900);
     }
@@ -167,7 +167,7 @@ export function createDodge({ dom, shop, low, high, lod, match }) {
   const events = [[dom, 'pointerdown', down], [dom, 'pointermove', moved], [dom, 'pointerup', up], [dom, 'pointercancel', up], [window, 'keydown', keyDown], [window, 'keyup', keyUp],
     [$('dodgeSprint'), 'pointerdown', hold], [$('dodgeSprint'), 'pointerup', let_], [$('dodgeSprint'), 'pointercancel', let_], [window, 'blur', let_]];
   for (const [el, name, fn] of events) el.addEventListener(name, fn);
-  $('dodgeGo').onclick = () => { sound.unlock(); $('dodgeHelp').hidden = true; };
+  $('dodgeGo').onclick = () => { sound.unlock(); sound.crowd(0.15); sound.play('whistle'); $('dodgeHelp').hidden = true; };
   $('dodgeNext').onclick = again;
 
   $('dodgeHelp').hidden = false;

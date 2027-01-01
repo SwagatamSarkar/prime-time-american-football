@@ -35,6 +35,7 @@ URL options: `?view=sample&pose=stand|ready|three|throw|run&build=qb|skill|line&
 | `node tools/views.cjs` | pictures of the guided drive's cameras, desktop and phones, in `test-output/views/` (build first) |
 | `node tools/make_art.cjs` | the banner, link preview, app icon and README pictures (build first) |
 | `node tools/sheet.cjs out.png 530 a.png b.png` | pictures side by side on one sheet |
+| `node tools/sounds.mjs` | every sound as a WAV in `test-output/sounds/`, with its level |
 | `node tools/actions.cjs` | pictures of the throw, catch and tackle in `test-output/actions/` (needs no build) |
 | `node tools/rush.mjs` | how often a steered rusher sacks the passer |
 | `node tools/runs.mjs` | yards for every run play against every defense |

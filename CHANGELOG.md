@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.0 (Jan 1, 2027)
+- **New sound, in place of the beeps,** built as in the baseball game on the engine's synth. Everything is still made in code, with no audio files.
+- **A home crowd** that murmurs with voices in it, rises on late downs, near the goal line and with a pass in the air, and cheers, groans or gasps for the home team.
+- **The field:** the quarterback's "hut", the snap, pads meeting, the man going down on the grass, the throw, the catch, the ball dropping, the kick and a pea whistle.
+- **The broadcast:** stings for the opening, banners and replays, short brass and drum-line music when the home team scores, makes a stop or moves the chains, and a chime for the drive summary.
+- **The prompts** to throw, cut and dive are soft wooden notes now.
+- A hidden tab is silent. The Sound button works as before.
+- `tools/sounds.mjs` renders every sound to `test-output/sounds/` and reports its level.
+- Computer games are unchanged: the fingerprints match.
+- Not verified: how any of it sounds to a person (levels only were measured); a real phone or iPhone Safari; the opening's sound, which is as before.
 ## 0.13.0 (released Jan 1)
 - **A score bug:** both teams in their colours with the score, the down and distance and where the ball is, and a "First down" flash. There is no game clock, as the guided drives have none. On a short sideways screen it steps aside while the ball is live.
 - **Instant replay** after a big play (touchdown, interception, fumble, sack, safety, a gain of 12 yards or more, a loss of 3 or more, a field goal or a miss), from a low camera with slow motion at the moment that matters. A kick is shown again from behind the posts. A Replay button plays any other play again. Skip it with the button, a tap or Space.

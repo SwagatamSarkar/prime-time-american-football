@@ -1,4 +1,4 @@
-# Prime Time American Football v0.13.0
+# Prime Time American Football v0.14.0
 
 ![Prime Time American Football: American football in your browser, presented like a TV broadcast](docs/banner.jpg)
 
@@ -45,7 +45,8 @@ It opens with a short Prime Time Games intro (tap or press a key to move on; `?i
 - **Break tackles:** run for the end zone and swipe past tacklers one at a time, with a sprint and slow motion.
 - **Throwing and kicking:** hold to charge a pass; three presses for a field goal.
 - **TV presentation:** a score bug, banners for big plays, close-ups, instant replays in slow motion, name cards with each player's numbers, a drive summary and an opening shot of the stadium.
-- **Review:** after each play, what went right, what went wrong and what to try next. Sound cues, with a Sound button.
+- **Review:** after each play, what went right, what went wrong and what to try next.
+- **Sound:** a home crowd, the pads, ball and whistle, the quarterback's call and broadcast music, all made in code, with a Sound button.
 - **Learn to play:** a guided drive from 30 yards out. Steer the runner, tap a receiver to throw, pick from your coach's suggestions or the whole playbook, kick. Or defend: pick a defense, chase, dive, switch players.
 - **Playbook:** 16 offensive plays and six defenses, each with a small diagram.
 - **Stadium:** a two-tier bowl with a crowd that cheers completed plays, both teams on their sidelines, sponsor boards with invented names, pylons and light towers.
@@ -102,7 +103,7 @@ node tools/make_art.cjs   # the banner, link preview, icon and README pictures (
 | `gear.js`, `helmet.js`, `shapes.js`, `rigfigures.js`, `roster.js`, `poses.js` | players |
 | `actions.js`, `playview.js` | throw, catch and tackle motion; a play on screen |
 | `dodge.js`, `dodgeview.js` | Break tackles |
-| `meters.js`, `commentary.js`, `smooth.js`, `sound.js` | throw and kick meters, the play review, smooth drawing, sound cues |
+| `meters.js`, `commentary.js`, `smooth.js`, `sound.js` | throw and kick meters, the play review, smooth drawing, sound |
 | `diagram.js` | the playbook's pictures |
 | `flow.js` | one move flowing into the next |
 | `tv.js`, `graphics.js`, `replay.js`, `names.js` | the broadcast: what to show, the score bug and cards, the instant replay, invented players' names |
@@ -121,7 +122,7 @@ node tools/make_art.cjs   # the banner, link preview, icon and README pictures (
 - `LICENSE`: all rights reserved
 
 ## Not yet checked
-A real phone, frame rate, touch on a real screen, High graphics, Safari and Firefox. The crowd's movement has been checked only in still pictures. The Starter game, Break tackles, the meters and the sounds have been checked only by automated checks and screenshots. The simulation's balance is compared with NFL averages quoted from memory; all of its figures are inside those ranges.
+A real phone, frame rate, touch on a real screen, High graphics, Safari and Firefox. The crowd's movement has been checked only in still pictures. The Starter game, Break tackles and the meters have been checked only by automated checks and screenshots. The sounds have been measured for level and not listened to. The simulation's balance is compared with NFL averages quoted from memory; all of its figures are inside those ranges.
 
 ## Repo and licence
 https://github.com/SwagatamSarkar/prime-time-american-football. All rights reserved (see `LICENSE`).

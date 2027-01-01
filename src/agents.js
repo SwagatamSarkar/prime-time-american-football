@@ -12,7 +12,7 @@ export const TUNE = {
   passShed: 0.5, runShed: 0.51, // how often a rusher or run defender gets free, per second
   tackle: 0.85, fumble: 0.019,
   depthValue: 0.049, needOpen: 2.5, readAt: 1.98, // the passer's patience and taste for depth
-  breakDelay: 0.17, pick: 0.1, catch: 0.94, spread: 0.1,
+  breakDelay: 0.17, pick: 0.1, catch: 0.9, spread: 0.1,
   // only against a person rushing the passer (tools/rush.mjs): how far downfield the blockers see him, the yards within
   // which a blocker's body is in his way, his speed there, and how far from the passer a blocker meets him
   seeRush: 5, body: 1.3, squeeze: 0.8, guard: 4,

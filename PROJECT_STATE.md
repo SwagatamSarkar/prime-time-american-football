@@ -1,11 +1,11 @@
 # Project state
-v0.10.1 (live), engine v0.25.0. See `HANDOFF.md` for next steps.
+v0.10.2 (0.10.1 is live), engine v0.25.0. See `HANDOFF.md` for next steps.
 
 ## Roadmap (phases from `docs/Plan.md`)
 | Phase | Status | Left |
 | --- | --- | --- |
 | 1. Figures, field, frame rate | Built; gate open | Frame rate readings from the MacBook Air M2 and iPhone 17 |
-| 2. One playable drive | Guided offense and defense, with prompts | Swagatam's feel test |
+| 2. One playable drive | Guided offense and defense, with prompts | Play test notes of Jan 1 (see `HANDOFF.md`) |
 | 3. Full game | Rules and computer play built, not on screen; tutorial started | A full game on screen, rules guide, practice |
 | 4. Broadcast | First stadium and crowd | More stadiums, crowd reactions, score bug, replays, sound, win probability |
 | 5. Release | Not started | Review, fixes, public release, portal build |

@@ -1,5 +1,5 @@
 # Project state
-v0.13.0 (merged, not deployed; the live site has 0.12.0), engine v0.27.0. See `HANDOFF.md` for next steps.
+v0.13.0 (live), engine v0.27.0. See `HANDOFF.md` for next steps.
 
 ## Roadmap (phases from `docs/Plan.md`)
 | Phase | Status | Left |

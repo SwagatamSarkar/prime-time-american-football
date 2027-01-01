@@ -8,6 +8,10 @@ import { acceptFoul } from './coach.js';
 import { teamRatings } from './sim.js';
 import { NFL } from './rules/nfl.js';
 
+/** The starter game: one drive from 25 yards out, and any points win it. */
+export const STARTER_START = 75;
+const KIND = { speed: 0.72, shed: 0.35, ease: 1.6 };
+
 /** The drive starts 30 yards from the end zone. */
 export const START = 70;
 const EASY = { speed: 0.88, shed: 0.55 }; // defenders are slower, and blocks last longer
@@ -18,9 +22,9 @@ export const INTRO = [
   'Stuck but close? Kick a field goal: 3 points.',
 ];
 
-export function createLesson(seed = 1) {
-  const state = { ...newGame(NFL), phase: 'down', poss: 0, ballOn: START, down: 1, toGo: 10 };
-  return { seed, n: 0, state, teams: { offense: teamRatings(seed, 0).offense, defense: teamRatings(seed, 1).defense }, learned: { run: false, pass: false }, choice: null, over: null };
+export function createLesson(seed = 1, { starter = false } = {}) {
+  const state = { ...newGame(NFL), phase: 'down', poss: 0, ballOn: starter ? STARTER_START : START, down: 1, toGo: 10 };
+  return { seed, starter, n: 0, state, teams: { offense: teamRatings(seed, 0).offense, defense: teamRatings(seed, 1).defense }, learned: { run: starter, pass: starter }, choice: null, over: null };
 }
 
 const yards = (v) => { const n = Math.max(1, Math.round(Math.abs(v))); return `${n} yard${n === 1 ? '' : 's'}`; };
@@ -41,6 +45,7 @@ export function menu(L) {
   if (s.phase === 'try') return { text: 'Kick it between the posts for 1 more point.', choices: [pick('pat', 'Kick the extra point')] };
   if (!L.learned.run) return { text: 'First, a run. Your quarterback hands the ball to a runner, and you steer him.', choices: [pick('run', 'Run the ball')] };
   if (!L.learned.pass) return { text: 'Now a pass. After the snap, tap a player with a green ring to throw to him.', choices: [pick('pass', 'Throw a pass')] };
+  if (L.starter && s.down === 1 && L.n === 0) return { text: 'The score is 0–0 and this is the last drive. Any points win the game!', choices: [pick('run', 'Safe run'), pick('pass', 'Short pass')] };
   const choices = [pick('run', 'Safe run'), pick('pass', 'Short pass'), pick('long', 'Long pass (risky)'), pick('book', 'All plays')];
   if (s.down < 4) return { text: 'Your coach suggests three plays. Pick one, or open the playbook.', choices };
   if (100 - s.ballOn <= 35) return { text: 'Last try. Kick for 3 points, or go for it: fail and the other team gets the ball.', choices: [pick('kick', 'Kick for 3'), ...choices] };
@@ -53,12 +58,18 @@ const PLAYS = { run: ['insideLeft', 'insideRight'], pass: ['slants', 'sticks'], 
 export function begin(L, id) {
   const rnd = forkRng(L.seed, `lesson:${L.n++}`);
   L.choice = id;
-  if (id === 'pat' || id === 'kick') return createKick({ kind: 'fieldgoal', ballOn: id === 'pat' ? NFL.game.patSnap : L.state.ballOn, teams: L.teams, rnd, pat: id === 'pat', fouls: false });
+  if (id === 'pat' || id === 'kick') {
+    const k = createKick({ kind: 'fieldgoal', ballOn: id === 'pat' ? NFL.game.patSnap : L.state.ballOn, teams: L.teams, rnd, pat: id === 'pat', fouls: false });
+    if (L.starter) k.ease = KIND.ease;
+    return k;
+  }
   const names = PLAYS[id] ?? [id];
   // penalties start once both basics are learned
-  const p = createPlay({ offense: names[Math.floor(rnd() * names.length)], defense: rnd() < 0.6 ? 'zone' : 'man', ballOn: L.state.ballOn, teams: L.teams, rnd, fouls: L.learned.run && L.learned.pass });
-  for (const a of p.d) a.top *= EASY.speed;
-  p.shedScale = EASY.shed;
+  const p = createPlay({ offense: names[Math.floor(rnd() * names.length)], defense: rnd() < 0.6 ? 'zone' : 'man', ballOn: L.state.ballOn, teams: L.teams, rnd, fouls: !L.starter && L.learned.run && L.learned.pass });
+  const help = L.starter ? KIND : EASY;
+  for (const a of p.d) a.top *= help.speed;
+  p.shedScale = help.shed;
+  if (L.starter) { p.friendly = true; p.ease = KIND.ease; }
   return p;
 }
 
@@ -97,6 +108,7 @@ export function finish(L, p) {
   if (L.state.phase !== 'try' && (L.state.phase !== 'down' || L.state.poss !== 0)) {
     const points = L.state.score[0];
     L.over = points > 0 ? `You scored ${points}. Nice drive!` : 'No points this time. Try again, maybe with shorter passes.';
+    if (L.starter) L.over = points > 0 ? `YOU WIN ${points}–0! Great drive.` : 'So close. Run it again: short gains add up.';
   }
   return say;
 }

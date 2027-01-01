@@ -9,7 +9,7 @@ A game on the shared engine (`@prime-time/engine`, repo prime-time-engine, pinne
 5. Third-party assets are CC0 only, listed in `ASSET_MANIFEST.md`.
 6. localStorage keys start with `football-`. `base: './'` in `vite.config.js`.
 7. Full figure detail on Standard and High. Lighter figures on Low only. Phones stay on Low.
-8. Phones play sideways only.
+8. Phones play sideways or upright (Swagatam, Dec 31).
 9. Do not push or publish unless Swagatam says so.
 
 ## Commands

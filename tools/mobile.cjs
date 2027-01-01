@@ -1,9 +1,8 @@
-// Emulated-phone layout check, sideways: on the menu and the sample view every control is fully on screen and no two overlap,
-// also with the browser bars showing (a shorter window) and a wider font (CI's Linux fonts are wider than a Mac's).
-// Upright, the "Turn your phone" screen covers the game and the game pauses.
+// Emulated-phone layout check, sideways and upright: every control is fully on screen and no two overlap, also with
+// the browser bars showing (a shorter window) and a wider font (CI's Linux fonts are wider than a Mac's).
 const { open, outDir, logPage, SLOW } = require('./lib/browser.cjs');
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1';
-const SIZES = [[844, 390], [844, 340], [667, 375], [667, 325], [932, 430], [568, 320]];
+const SIZES = [[844, 390], [844, 340], [667, 375], [667, 325], [932, 430], [568, 320], [390, 844], [390, 664], [375, 553], [430, 932]];
 
 const faults = (page) => page.evaluate(() => {
   const els = [...document.querySelectorAll('.ui h1, .ui button, .ui select, .ui p')].filter((e) => e.getClientRects().length);
@@ -29,7 +28,7 @@ const faults = (page) => page.evaluate(() => {
       page.setDefaultTimeout(SLOW);
       logPage(page, 'mobile', `${width}x${height}`);
       page.on('pageerror', (e) => errors.push(e.message));
-      for (const view of ['', '?view=sample', '?view=field', '?view=learn']) {
+      for (const view of ['', '?view=sample', '?view=field', '?view=learn', '?view=learn&starter', '?view=dodge']) {
         await page.goto(base + view, { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => window.__football);
         if (font) await page.addStyleTag({ content: `body, button, select { font-family: ${font} !important; }` });
@@ -42,18 +41,8 @@ const faults = (page) => page.evaluate(() => {
       }
       await ctx.close();
     }
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: UA, hasTouch: true, isMobile: true });
-    const page = await ctx.newPage();
-    await page.goto(base, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.__football);
-    if (!(await page.isVisible('#rotate'))) errors.push('upright: no "Turn your phone" screen');
-    const a = await page.evaluate(() => window.__football.frames);
-    await page.waitForTimeout(500);
-    if ((await page.evaluate(() => window.__football.frames)) !== a) errors.push('upright: the game is not paused');
-    await page.screenshot({ path: `${outDir('mobile')}/upright.png` });
-    await ctx.close();
   } catch (e) { errors.push(e.stack || e.message); }
   await close();
   if (errors.length) { console.error('mobile: FAILED\n' + errors.join('\n')); process.exit(1); }
-  console.log(`mobile: ok (${SIZES.length} sideways sizes, two fonts, and upright)`);
+  console.log(`mobile: ok (${SIZES.length} sizes, sideways and upright, two fonts)`);
 })();

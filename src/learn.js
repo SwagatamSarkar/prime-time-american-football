@@ -3,22 +3,28 @@
 import * as THREE from 'three';
 import { createField } from './view.js';
 import { createTeams } from './team.js';
-import { playCamera, defenseCamera, closeCamera } from './director.js';
+import { playCamera, defenseCamera, closeCamera, uprightCamera } from './director.js';
 import { NFL } from './rules/nfl.js';
 import { YARD } from './playbook.js';
 import { stepPlay, openness, nearestDefender, ballPosition, STEP } from './play.js';
 import { createPlayView } from './playview.js';
 import { poseFor } from './anim.js';
-import { createLesson, menu, begin, finish, situation, INTRO, START } from './lesson.js';
+import { createLesson, menu, begin, finish, situation, INTRO, START, STARTER_START } from './lesson.js';
 import { targets, runCue, chaseCue, gradeThrow, gradeDive, pressed, arrows, symbols, onScreen } from './cues.js';
 import { diagram, pages, describe } from './diagram.js';
+import { snapshot, between } from './smooth.js';
+import { createSound } from './sound.js';
+import { MOST, LEAST_HOLD, chargeYards, tolerance, gradeCharge, needPower, ACCURATE, createMeter, stepMeter, pressMeter } from './meters.js';
+import { fieldGoalDistance } from './kicks.js';
+import { review } from './commentary.js';
 import { createStop, stopMenu, beginStop, finishStop, stopSituation } from './stop.js';
 
 const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], a: [-1, 0], d: [1, 0], w: [0, 1], s: [0, -1] };
 
-export function createLearn({ dom, shop, low, high, lod, seed = 1 }) {
+export function createLearn({ dom, shop, low, high, lod, seed = 1, starter = false }) {
   const $ = (id) => document.getElementById(id);
-  const field = createField(NFL, { ballOn: START, low, high });
+  const origin = starter ? STARTER_START : START; // the yard line at the middle of the world
+  const field = createField(NFL, { ballOn: starter ? STARTER_START : START, low, high });
   field.sun.castShadow = !low;
   // you wear blue on both sides of the ball
   let teams = null;
@@ -26,7 +32,7 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1 }) {
     teams?.dispose();
     teams = createTeams(field.scene, shop, { sculpted: !low, kits: side === 'offense' ? { home: 'home', away: 'away' } : { home: 'away', away: 'home' } });
     teams.setLod(lod);
-    for (const t of teams.players) { const root = t.player.figure.root; root.rotation.order = 'YXZ'; t.fall = 0; }
+    for (const t of teams.players) { const root = t.player.figure.root; root.rotation.order = 'YXZ'; t.fall = 0; t.scale = root.scale.x; }
   }
   dress('offense');
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 600);
@@ -52,13 +58,22 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1 }) {
   const view = createPlayView({ ball: field.ball });
   let zoom = 0;
 
-  let lesson = createLesson(seed), play = null, mode = 'intro', acc = 0, message = '';
+  let lesson = createLesson(seed, { starter }), play = null, mode = 'intro', acc = 0, message = '';
   let drag = null, stick = null, throwTo, held = new Set();
+  let before = null, charge = null, throwPower, meter = null, wasNow = false;
+  const sound = createSound();
+  let seen = {};
+  const showReview = (v) => {
+    const rows = (list, cls, sign) => list.map((t) => `<p class="${cls}">${sign} ${t}</p>`).join('');
+    $('review').innerHTML = v ? rows(v.good, 'good', '✓') + rows(v.bad, 'bad', '✗') + (v.tip ? `<p class="tip">Next time: ${v.tip}</p>` : '') : '';
+    $('review').hidden = !v;
+  };
   let side = 'offense', control = 4, dive = false, seenThrow, seenCatch;
   const defending = () => side === 'defense';
   const where = () => (defending() ? stopSituation(lesson) : situation(lesson));
+  const upright = { position: new THREE.Vector3(), target: new THREE.Vector3(), set: false };
   const at = new THREE.Vector3(), follow = new THREE.Vector3(), base = { position: new THREE.Vector3(), target: new THREE.Vector3() }, look = new THREE.Vector3();
-  const offset = () => ((play ? play.ballOn : lesson.state.ballOn) - START) * YARD;
+  const offset = () => ((play ? play.ballOn : lesson.state.ballOn) - origin) * YARD;
 
   // prompts: the keys to press, when, and how it went
   const touch = matchMedia('(pointer: coarse)').matches;
@@ -74,11 +89,55 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1 }) {
   function feedback({ good, text }) { $('feedback').textContent = text; $('feedback').classList.toggle('good', good); feedbackFor = 2.2; }
   const push = (keys) => (touch ? `Drag ${symbols(keys)}` : `Hold ${symbols(keys)}`);
 
+  /** The control bar: pairs of [what to press, what it does]. */
+  function help(...items) {
+    const html = items.map(([key, what]) => `<span><kbd>${key}</kbd>${what}</span>`).join('');
+    if ($('help').dataset.html !== html) { $('help').dataset.html = html; $('help').innerHTML = html; }
+    $('help').hidden = !items.length;
+  }
+  function controls() {
+    if (mode === 'meter') return help([touch ? 'TAP' : 'Space', meter.stage === 'idle' ? 'start the kick' : meter.stage === 'power' ? 'set power in the green' : 'stop in the green']);
+    if (mode === 'ready') return help([touch ? 'TAP' : 'Space', play.kind === 'scrimmage' ? 'snap the ball' : 'kick']);
+    if (mode === 'after') return help([touch ? 'TAP' : 'Space', 'next']);
+    if (mode !== 'live' || play.kind !== 'scrimmage') return help();
+    if (passing()) return help([touch ? 'HOLD' : 'HOLD 1–5', touch ? 'on a receiver' : 'picks a receiver'], [touch ? 'LIFT' : 'LET GO', 'to throw when the bar is green']);
+    if (defending() && play.carrier?.side !== 'defense') return help([touch ? 'DRAG' : '← ↑ → ↓', 'chase'], [touch ? 'DIVE' : 'Space', 'dive'], [touch ? 'SWITCH' : 'Q', 'change player']);
+    if (play.carrier && play.carrier.side === side) return help([touch ? 'DRAG' : '← ↑ → ↓', 'run']);
+    return help();
+  }
+
+  /** The charge and kick meters. */
+  function meters() {
+    const el = $('meter');
+    let fill = 0, from = 0, to = 0, label = '';
+    if (charge) {
+      const c = openness(play, play.o[charge.i]), yards = chargeYards(charge.t), tol = tolerance(c.far, play.ease);
+      fill = yards / MOST; from = (c.far - tol) / MOST; to = (c.far + tol) / MOST;
+      const good = Math.abs(yards - c.far) <= tol;
+      if (good && !charge.good) sound.play('sweet');
+      charge.good = good;
+      label = good ? 'LET GO!' : `${Math.round(yards)} yards`;
+      const qb = play.o[0], ux = (c.to[0] - qb.x) / (c.far || 1), uz = (c.to[1] - qb.z) / (c.far || 1);
+      landing.position.set((qb.x + ux * yards) * YARD, 0.035, offset() + (qb.z + uz * yards) * YARD);
+    } else if (mode === 'meter') {
+      if (meter.stage === 'aim') {
+        const need = (v) => (v + 1) / 2;
+        fill = need(meter.accuracy); from = need(-ACCURATE * (play.ease ?? 1)); to = need(ACCURATE * (play.ease ?? 1)); label = 'AIM';
+      } else { fill = meter.power; from = needPower(fieldGoalDistance(play.ballOn)); to = 1; label = meter.stage === 'power' ? 'POWER' : 'Kick meter'; }
+    }
+    el.hidden = !charge && mode !== 'meter';
+    if (el.hidden) return;
+    const pct = (v) => `${Math.max(0, Math.min(1, v)) * 100}%`;
+    $('meterZone').style.left = pct(from); $('meterZone').style.width = pct(to - from);
+    $('meterMark').style.left = pct(fill); $('meterLabel').textContent = label;
+    el.classList.toggle('aim', mode === 'meter' && meter.stage === 'aim');
+  }
+
   function prompts(dt) {
     if ((feedbackFor -= dt) <= 0) $('feedback').textContent = '';
     let shown = 0;
     const live = mode === 'live' && play.kind === 'scrimmage';
-    if (mode === 'ready') cue(touch ? '' : 'Press Space', { now: false });
+    if (mode === 'ready' || mode === 'meter') cue('');
     else if (!live) cue('');
     else if (passing()) {
       const found = targets(play), list = found.list;
@@ -88,11 +147,11 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1 }) {
       pick = now ? best.a.i : undefined;
       for (const { a, key } of list) {
         const t = tags[shown++], at = project(a);
-        t.hidden = false; t.textContent = touch ? (key === best.key && now ? 'TAP' : key) : key;
+        t.hidden = false; t.textContent = touch ? (key === best.key && now ? 'HOLD' : key) : key;
         t.classList.toggle('best', now && key === best.key);
         t.style.left = `${at.x}px`; t.style.top = `${at.y - 30}px`;
       }
-      cue(now ? (touch ? 'Throw now: tap the gold one!' : `Throw now: press ${best.key}!`) : 'Wait for someone to get open…', { now });
+      cue(charge ? '' : now ? (touch ? 'Open: hold on the gold one!' : `Open: hold ${best.key}!`) : 'Wait for someone to get open…', { now: now && !charge });
     } else if (defending() && play.carrier?.side !== 'defense') {
       const c = chaseCue(play, control);
       $('choices').querySelector('[data-id="dive"]')?.classList.toggle('now', !!c?.dive);
@@ -103,12 +162,17 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1 }) {
     } else if (play.carrier && play.carrier.side === side) {
       const c = runCue(play), k = arrows(onScreen(...c.move, side));
       cue(c.cut ? `Cut now: ${symbols(k)}` : push(k), { keys: k, now: c.cut });
+      if (c.cut) seen.cutAsked = true;
       // a cut counts once the way shown is pushed while the tackler is still in front
       const pushing = pushed();
       cutting = c.cut && pushing && arrows(pushing).join() === k.join() ? cutting + dt : 0;
-      if (cutting > 0.15 && feedbackFor <= 0) feedback({ good: true, text: 'Good cut!' });
+      if (cutting > 0.15) { seen.cut = true; if (feedbackFor <= 0) feedback({ good: true, text: 'Good cut!' }); }
     } else cue(play.O.type === 'run' && !play.carrier && !defending() ? 'Get ready to steer…' : '');
     for (; shown < tags.length; shown++) tags[shown].hidden = true;
+    const calling = urgent && mode === 'live';
+    if (calling && !wasNow) sound.play('now');
+    wasNow = calling;
+    controls(); meters();
     const holding = pushed() ? arrows(pushed()) : [];
     $('keys').hidden = !live || passing();
     for (const k of keycaps) { k.classList.toggle('held', holding.includes(k.dataset.k)); k.classList.toggle('hint', wanted.includes(k.dataset.k)); }
@@ -137,7 +201,7 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1 }) {
       b.textContent = label; b.dataset.id = id;
       if (i === 0) b.className = 'main';
       // during a play the buttons answer to the first touch, so that a second thumb works while the first one steers
-      if (id === 'dive' || id === 'switch') { b.onpointerdown = () => act(id); b.onclick = (e) => { if (!e.detail) act(id); }; } else b.onclick = () => act(id);
+      if (id === 'dive' || id === 'switch' || id === 'strike') { b.onpointerdown = () => act(id); b.onclick = (e) => { if (!e.detail) act(id); }; } else b.onclick = () => act(id);
       return b;
     }));
   }
@@ -145,8 +209,8 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1 }) {
   function lines() {
     const s = lesson.state, goal = lesson.over || s.phase !== 'down';
     scrimmage.visible = target.visible = !goal;
-    scrimmage.position.z = (s.ballOn - START) * YARD;
-    target.position.z = (Math.min(100, s.ballOn + s.toGo) - START) * YARD;
+    scrimmage.position.z = (s.ballOn - origin) * YARD;
+    target.position.z = (Math.min(100, s.ballOn + s.toGo) - origin) * YARD;
   }
 
   function drawPaths() {
@@ -180,17 +244,17 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1 }) {
   }
 
   function showMenu() {
-    mode = 'menu'; play = null;
+    mode = 'menu'; play = null; showReview(null);
     drawPaths(); lines(); place();
     const m = defending() ? stopMenu(lesson) : menu(lesson);
-    const other = lesson.over ? [{ id: defending() ? 'start' : 'defend', label: defending() ? 'Play offense' : 'Play defense' }] : [];
+    const other = lesson.over && !starter ? [{ id: defending() ? 'start' : 'defend', label: defending() ? 'Play offense' : 'Play defense' }] : [];
     say(where(), message ? `${message} ${m.text}` : m.text, [...m.choices, ...other]);
     message = '';
   }
 
   function startDrive(to, n = seed) {
     side = to; seed = n;
-    lesson = defending() ? createStop(n) : createLesson(n);
+    lesson = defending() ? createStop(n) : createLesson(n, { starter });
     play = null;
     dress(side); frame();
     showMenu();
@@ -202,14 +266,21 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1 }) {
     if (id === 'again') return startDrive(side, seed + 1);
     if (id === 'next') return showMenu();
     if (id === 'book') return book();
-    if (id === 'dive') { if (mode === 'live' && !dive) { dive = true; dived = true; feedback(gradeDive(play, control)); } return; }
+    if (id === 'strike') { if (mode === 'meter') strike(); return; }
+    if (id === 'dive') { if (mode === 'live' && !dive) { dive = true; dived = true; const g = gradeDive(play, control); seen.dove = true; seen.diveGood ||= g.good; feedback(g); } return; }
     if (id === 'switch') { if (play) control = nearestDefender(play, control); return; }
     if (id === 'go') {
-      mode = 'live'; acc = 0;
+      sound.unlock();
+      // your own kicks are played on the meter first
+      if (play.kind === 'fieldgoal' && !defending() && !play.aim) {
+        mode = 'meter'; meter = createMeter(); strike(); return;
+      }
+      mode = 'live'; acc = 0; before = snapshot(play); sound.play(play.kind === 'scrimmage' ? 'snap' : 'kick');
       const buttons = defending() && play.kind === 'scrimmage' ? [{ id: 'dive', label: 'Dive' }, { id: 'switch', label: 'Switch player' }] : [];
       say(where(), hint(), buttons);
       return;
     }
+    charge = null; throwPower = undefined; meter = null; seen = {}; showReview(null);
     play = defending() ? beginStop(lesson, id) : begin(lesson, id);
     if (!play) return showMenu(); // they punted: the drive is over
     mode = 'ready'; throwTo = undefined; stick = null; dive = false; seenThrow = seenCatch = undefined; control = 4; couldDive = dived = false; feedbackFor = cutting = 0; pick = undefined;
@@ -221,7 +292,24 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1 }) {
     say(where(), text, [{ id: 'go', label: kick ? (defending() ? 'Watch' : 'Kick') : 'Snap the ball' }]);
   }
 
-  const hint = () => (play.kind !== 'scrimmage' ? '' : defending() ? (matchMedia('(pointer: coarse)').matches ? 'Drag to chase the ball. Dive to tackle. Switch, or tap a teammate.' : 'Drag (or arrow keys) to chase the ball. Dive (Space) to tackle. Switch (Q) for another player.') : play.O.type === 'run' ? (touch ? 'Drag to steer your runner. Let go and he runs on his own.' : 'Steer your runner with the arrow keys. Let go and he runs on his own.') : touch ? 'Tap a player with a green ring to throw. Time is slowed for you.' : 'Press the number over an open player, or click him. Time is slowed for you.');
+  /** One press of the kick meter. */
+  function strike() {
+    pressMeter(meter); sound.play('tick');
+    if (meter.stage === 'done') { play.aim = { power: meter.power, accuracy: meter.accuracy }; seen.kick = { ...play.aim, distance: fieldGoalDistance(play.ballOn), ease: play.ease }; act('go'); return; }
+    say(where(), 'Three presses: start, set the power, then aim.', [{ id: 'strike', label: meter.stage === 'power' ? 'Set power' : 'Set aim' }]);
+  }
+
+  /** Start and finish a charged throw to receiver `i`. */
+  function startCharge(i, source) { if (!charge) { sound.unlock(); charge = { i, source, t: 0, good: false }; } }
+  function release(source) {
+    if (!charge || charge.source !== source) return;
+    const { i, t } = charge; charge = null;
+    if (!passing()) return;
+    if (t < LEAST_HOLD) { feedback({ good: false, text: 'Hold it down to throw farther.' }); return; }
+    throwTo = i; throwPower = chargeYards(t);
+  }
+
+  const hint = () => (play.kind !== 'scrimmage' ? '' : defending() ? (matchMedia('(pointer: coarse)').matches ? 'Drag to chase the ball. Dive to tackle. Switch, or tap a teammate.' : 'Drag (or arrow keys) to chase the ball. Dive (Space) to tackle. Switch (Q) for another player.') : play.O.type === 'run' ? (touch ? 'Drag to steer your runner. Let go and he runs on his own.' : 'Steer your runner with the arrow keys. Let go and he runs on his own.') : touch ? 'Press and hold on a player with a green ring. Let go when the bar turns green.' : 'Hold the number over an open player (or the mouse on him). Let go when the bar turns green.');
   const receivers = () => (!defending() && play?.kind === 'scrimmage' && play.O.type === 'pass' ? play.o.filter((a) => a.route) : []);
   const passing = () => mode === 'live' && receivers().length && !play.passed && !play.carrier && !play.returning;
 
@@ -231,7 +319,12 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1 }) {
   };
 
   // controls. `stick` is what is pushed on the screen, [right, up]; which way that is on the field depends on the camera
-  const down = (e) => { drag ??= { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }; };
+  const down = (e) => {
+    sound.unlock();
+    if (mode === 'meter') { strike(); return; }
+    if (passing()) { const a = nearestOnScreen(receivers(), e, 80); if (a) { startCharge(a.i, `p${e.pointerId}`); return; } }
+    drag ??= { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+  };
   const moved = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y, far = Math.hypot(dx, dy);
@@ -241,25 +334,29 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1 }) {
   };
   const nearestOnScreen = (men, e, reach) => men.map(project).map((r) => ({ ...r, gap: Math.hypot(r.x - e.clientX, r.y - e.clientY) })).filter((r) => r.gap < reach).sort((a, b) => a.gap - b.gap)[0]?.a;
   const up = (e) => {
+    if (charge?.source === `p${e.pointerId}`) { if (e.type === 'pointerup') release(charge.source); else charge = null; return; }
     if (!drag || e.pointerId !== drag.id) return;
     if (!drag.moved && e.type === 'pointerup') {
-      if (passing()) { const a = nearestOnScreen(receivers(), e, 80); if (a) throwTo = a.i; }
-      else if (defending() && play?.kind === 'scrimmage' && (mode === 'ready' || mode === 'live')) { const a = nearestOnScreen(play.d, e, 60); if (a) control = a.i; }
+      if (defending() && play?.kind === 'scrimmage' && (mode === 'ready' || mode === 'live')) { const a = nearestOnScreen(play.d, e, 60); if (a) control = a.i; }
     }
     drag = null; stick = null;
   };
   const keyDown = (e) => {
     // with the playbook open, keys belong to its buttons
     if (!$('book').hidden) { if (e.key === 'Escape') closeBook(); return; }
+    sound.unlock();
+    if (mode === 'meter' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) strike(); return; }
     if ((e.key === ' ' || e.key === 'Enter') && defending() && mode === 'live') { e.preventDefault(); if (!e.repeat) act('dive'); return; }
     if (e.key === ' ' || e.key === 'Enter') { if (e.target.tagName !== 'BUTTON') { e.preventDefault(); $('choices').querySelector('.main')?.click(); } return; }
     if (KEYS[e.key]) { e.preventDefault(); held.add(e.key); return; }
     if (defending() && mode === 'live' && e.key === 'q') return act('switch');
     // 1 to 5 throw to the receivers from the left of the screen to the right
-    if (passing() && /^[1-5]$/.test(e.key)) { const r = receivers().map(project).sort((a, b) => a.x - b.x)[Number(e.key) - 1]; if (r) throwTo = r.a.i; }
+    if (passing() && /^[1-5]$/.test(e.key)) { const r = receivers().map(project).sort((a, b) => a.x - b.x)[Number(e.key) - 1]; if (r && !e.repeat) startCharge(r.a.i, e.key); }
   };
-  const keyUp = (e) => held.delete(e.key);
-  const events = [[dom, 'pointerdown', down], [dom, 'pointermove', moved], [dom, 'pointerup', up], [dom, 'pointercancel', up], [window, 'keydown', keyDown], [window, 'keyup', keyUp]];
+  const keyUp = (e) => { release(e.key); held.delete(e.key); };
+  // a window that loses focus never hears the key or finger lift
+  const lost = () => { charge = null; held.clear(); };
+  const events = [[dom, 'pointerdown', down], [dom, 'pointermove', moved], [dom, 'pointerup', up], [dom, 'pointercancel', up], [window, 'keydown', keyDown], [window, 'keyup', keyUp], [window, 'blur', lost]];
   for (const [el, name, fn] of events) el.addEventListener(name, fn);
 
   /** What is pushed now, [right, up], or null. */
@@ -278,7 +375,14 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1 }) {
       if (play.carrier?.side !== 'defense') { out.control = control; if (m) out.move = m; if (dive) out.dive = true; }
       dive = false;
     }
-    if (passing()) { if (throwTo !== undefined) { out.throwTo = throwTo; feedback(gradeThrow(play, throwTo)); throwTo = undefined; } else out.hold = true; }
+    if (passing()) { if (throwTo !== undefined) {
+        out.throwTo = throwTo; out.power = throwPower;
+        // a wrong distance is the first thing to hear about; otherwise whether the man was open
+        const c = openness(play, play.o[throwTo]), distance = gradeCharge(throwPower, c.far, play.ease);
+        seen.thrown = { open: c.gap >= 2, power: throwPower, far: c.far, ease: play.ease };
+        feedback(distance.good ? gradeThrow(play, throwTo) : distance);
+        sound.play('throw'); throwTo = undefined;
+      } else out.hold = true; }
     return out;
   }
 
@@ -288,24 +392,33 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1 }) {
     if (play.thrownAt !== seenThrow || play.caughtAt !== seenCatch) { seenThrow = play.thrownAt; seenCatch = play.caughtAt; control = nearestDefender(play); }
   }
 
+  // time slows a little when it is time to press
+  const rate = () => (charge ? 0.5 : urgent ? 0.55 : passing() ? 0.65 : defending() ? 0.85 : 1);
+
   function step(dt) {
-    acc += dt * (urgent ? 0.3 : passing() ? 0.45 : defending() ? 0.65 : 0.8); // time slows when it is time to press
-    while (acc >= STEP && !play.done) { acc -= STEP; stepPlay(play, input()); followTheBall(); }
+    acc += dt * rate();
+    while (acc >= STEP && !play.done) { acc -= STEP; before = snapshot(play); stepPlay(play, input()); followTheBall(); }
+    if (charge && !passing()) charge = null;
     if (play.done) {
-      mode = 'after';
+      mode = 'after'; charge = null;
+      const r = play.done;
+      sound.play(r.td || r.good ? 'score' : r.incomplete || r.good === false ? 'miss' : 'hit');
+      if (!r.td) sound.play('whistle');
       if (!play.done.incomplete) field.cheer();
       if (couldDive && !dived) feedback({ good: false, text: 'Too late: dive when the button flashes.' });
       message = defending() ? finishStop(lesson, play) : finish(lesson, play);
       say(where(), message, [{ id: 'next', label: 'Next' }]);
       message = '';
+      // the yards for the offense, from where the play started to where it ended
+      showReview((r.type === 'pat' || r.type === 'fieldgoal') && !seen.kick ? null : review(r, r.end - play.ballOn, side, seen));
       lines();
     }
   }
 
   function animate(dt) {
     const z0 = offset(), live = mode === 'live' || mode === 'after';
-    if (live && play) view.update(play, teams.players, { dt, z0, over: mode === 'after', stands: lesson.state.phase === 'try' });
-    else if (mode === 'menu' || mode === 'intro') for (const t of teams.players) t.player.pose(poseFor({ stance: t.at.stance }), dt);
+    if (live && play) view.update(play, teams.players, { dt: mode === 'live' ? dt * rate() : dt, z0, over: mode === 'after', stands: lesson.state.phase === 'try' });
+    else if (mode === 'menu' || mode === 'intro' || mode === 'meter') for (const t of teams.players) t.player.pose(poseFor({ stance: t.at.stance }), dt);
 
     mark.position.set(field.ball.position.x, 0.025, field.ball.position.z);
     mark.visible = !!play?.holder || mode === 'menu' || mode === 'intro';
@@ -313,7 +426,7 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1 }) {
     const open = passing();
     receivers().forEach((a, i) => {
       const ring = rings[i];
-      ring.visible = open || mode === 'ready';
+      ring.visible = !!open || mode === 'ready';
       ring.position.set(a.x * YARD, 0.03, z0 + a.z * YARD);
       ring.material.color.set(!open ? 0xffffff : openness(play, a).gap >= 2 ? 0x37e05a : 0xffa11f);
     });
@@ -321,8 +434,8 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1 }) {
     const steered = defending() && play?.kind === 'scrimmage' && (mode === 'ready' || mode === 'live') && play.carrier?.side !== 'defense' ? play.d[control] : null;
     mine.visible = !!steered;
     if (steered) mine.position.set(steered.x * YARD, 0.035, z0 + steered.z * YARD);
-    landing.visible = defending() && mode === 'live' && !!play.air;
-    if (landing.visible) landing.position.set(play.air.f.to[0] * YARD, 0.035, z0 + play.air.f.to[1] * YARD);
+    landing.visible = !!charge || (defending() && mode === 'live' && !!play.air);
+    if (landing.visible && !charge) landing.position.set(play.air.f.to[0] * YARD, 0.035, z0 + play.air.f.to[1] * YARD);
     paths.visible = mode === 'ready' || (mode === 'live' && play.t < 1);
 
     // the camera rides downfield with the ball once it is past where the play started
@@ -342,6 +455,21 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1 }) {
       const near = closeCamera(base, field.ball.position);
       camera.position.lerp(at.set(...near.position), zoom); look.lerp(at.set(...near.target), zoom);
     }
+    // upright the screen is narrow: wide for picking a man, close on the ball once it is being carried
+    const tall = camera.aspect < 1;
+    const size = tall ? 1.35 : 1; // bigger figures so they read on a narrow screen
+    for (const t of teams.players) t.player.figure.root.scale.setScalar(size * t.scale);
+    if (tall) {
+      const carried = live && play?.carrier && mode === 'live';
+      const ball = field.ball.position;
+      const points = carried ? [[ball.x - 7, 0, ball.z], [ball.x + 7, 0, ball.z], [ball.x, 2, ball.z + (defending() ? -9 : 9)]]
+        : teams.players.filter((t, i) => defending() || i < 11).map((t) => { const r = t.player.figure.root.position; return [r.x, 0, r.z]; });
+      const goalAt = uprightCamera(points, camera.aspect, camera.fov, defending() ? Math.PI : 0);
+      const k = Math.min(1, dt * 4);
+      upright.position.lerp(at.set(...goalAt.position), upright.set ? k : 1); upright.target.lerp(at.set(...goalAt.target), upright.set ? k : 1); upright.set = true;
+      camera.position.copy(upright.position); look.copy(upright.target);
+      if (zoom > 0.001) { const near = closeCamera(upright, field.ball.position); camera.position.lerp(at.set(...near.position), zoom); look.lerp(at.set(...near.target), zoom); }
+    }
     camera.lookAt(look);
     field.sun.position.z = -10 + follow.z; field.sun.target.position.z = 3 + follow.z;
   }
@@ -352,21 +480,33 @@ export function createLearn({ dom, shop, low, high, lod, seed = 1 }) {
     camera.aspect = aspect; camera.updateProjectionMatrix();
   }
 
-  say('Learn to play', `${INTRO.join(' ')} Or play defense and stop them doing it.`, [{ id: 'start', label: 'Play offense' }, { id: 'defend', label: 'Play defense' }]);
+  if (starter) say('Starter game', 'One drive to win it. You have 4 tries to gain 10 yards, and any points win. We will tell you what works as you go.', [{ id: 'start', label: 'Start the drive' }]);
+  else say('Learn to play', `${INTRO.join(' ')} Or play defense and stop them doing it.`, [{ id: 'start', label: 'Play offense' }, { id: 'defend', label: 'Play defense' }]);
   lines(); place();
 
   return {
     scene: field.scene, camera,
-    update(dt) { if (mode === 'live') step(dt); animate(dt); prompts(dt); },
+    update(dt) {
+      if (charge) charge.t += dt;
+      if (mode === 'meter') stepMeter(meter, dt);
+      const caught = play?.caughtAt;
+      if (mode === 'live') step(dt);
+      if (play && play.caughtAt !== caught && play.passed && !play.turnover) { sound.play('catch'); if (!defending()) feedback({ good: true, text: 'Caught! Now run.' }); }
+      // draw part way between the last two steps, so movement is smooth
+      const undo = mode === 'live' && before ? between(play, before, Math.min(1, acc / STEP)) : null;
+      animate(dt); prompts(dt);
+      undo?.();
+    },
     resize: frame,
     /** For the browser checks. */
-    info: () => ({ mode, side, control: play?.d && defending() ? project(play.d[control]) : null, t: play?.t ?? 0, ballOn: lesson.state.ballOn, over: !!lesson.over, thrown: !!play?.passed, receivers: receivers().map(project).map(({ x, y }) => [x, y]) }),
+    info: () => ({ mode, side, control: play?.d && defending() ? project(play.d[control]) : null, t: play?.t ?? 0, ballOn: lesson.state.ballOn, over: !!lesson.over, thrown: !!play?.passed, receivers: receivers().map(project).map(({ x, y }) => [x, y]), meter: mode === 'meter' ? meter.stage : null, charging: !!charge, kind: play?.kind }),
+    sound,
     dispose() {
       for (const [el, name, fn] of events) el.removeEventListener(name, fn);
       for (const m of paths.children) m.geometry.dispose();
       for (const m of [scrimmage, target, mark, mine, landing, ...rings]) field.scene.remove(m);
       scrimmage.geometry.dispose(); target.geometry.dispose(); ringGeo.dispose(); mark.geometry.dispose();
-      closeBook(); cue(''); $('feedback').textContent = ''; $('tags').replaceChildren(); $('keys').hidden = true;
+      closeBook(); cue(''); help(); showReview(null); $('meter').hidden = true; sound.dispose(); $('feedback').textContent = ''; $('tags').replaceChildren(); $('keys').hidden = true;
       teams.dispose(); field.dispose();
     },
   };

@@ -48,7 +48,7 @@ const { open, outDir, logPage, SLOW } = require('./lib/browser.cjs');
       if (id === 'pass') { await page.waitForFunction(() => window.__football.lesson().t > 1);
         // throw by tapping a receiver, as on a phone; the play slows while the passer holds the ball
         const [x, y] = (await page.evaluate(() => window.__football.lesson().receivers))[2];
-        await page.mouse.click(x, y);
+        await page.mouse.move(x, y); await page.mouse.down(); await page.waitForTimeout(600); await page.mouse.up();
         await page.waitForFunction(() => window.__football.lesson().thrown || window.__football.lesson().mode === 'after');
       }
       else await page.keyboard.down('ArrowUp');

@@ -1,5 +1,5 @@
 # Project state
-v0.8.0 (live), engine v0.25.0. See `HANDOFF.md` for next steps.
+v0.9.0 (not yet deployed; 0.8.0 is live), engine v0.25.0. See `HANDOFF.md` for next steps.
 
 ## Roadmap (phases from `docs/Plan.md`)
 | Phase | Status | Left |
@@ -15,6 +15,9 @@ v0.8.0 (live), engine v0.25.0. See `HANDOFF.md` for next steps.
 ## Built
 | What | Where |
 | --- | --- |
+| Starter game | `src/lesson.js`, `src/learn.js` |
+| Break tackles | `src/dodge.js`, `src/dodgeview.js` |
+| Throw and kick meters, play review, smooth drawing, sound | `src/meters.js`, `src/commentary.js`, `src/smooth.js`, `src/sound.js` |
 | Opening, logo | `src/intro.js`, `src/brand.js` |
 | Guided drive (pure part) | `src/lesson.js` |
 | Guided drive screen, controls, camera | `src/learn.js` |
@@ -40,4 +43,4 @@ v0.8.0 (live), engine v0.25.0. See `HANDOFF.md` for next steps.
 - The crowd only sways and jumps; it does not yet take sides. The play camera shows only a strip of the stands.
 
 ## Never verified
-A real GPU, a real phone, frame rate, touch on a real screen, Safari, Firefox. No person has played the guided drive yet. The intro sound has not been listened to.
+A real GPU, a real phone, frame rate, touch on a real screen, Safari, Firefox. The Starter game, Break tackles and the meters have not been checked by a person here. No sound has been listened to by Claude.

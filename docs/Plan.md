@@ -38,7 +38,7 @@ The main open risk has moved from "there is no shared figure" to "can a phone dr
 | When it starts | When you say so; baseball finishing is not a condition |
 | Rules | NFL-style first; college football added with season mode |
 | College depth | Teams, stadiums and atmosphere; season, conferences and rankings; playoff and bowls; distinct playbooks |
-| Phones | Landscape only, light graphics |
+| Phones | Sideways or upright (changed in 0.9.0; was landscape only), light graphics |
 | Desktop | Higher graphics settings with richer visuals |
 | First public release | One full game; season and playoffs later |
 | This document | Phase 1 approved for build (Dec 30); later phases are plan only |
@@ -177,6 +177,8 @@ Cricket's broadcast view shows players at 110 to 130 px at 1080p. So the play ca
 Phones play in landscape only, so no portrait play camera is needed.
 
 ### Phones: landscape only
+
+Replaced in 0.9.0: phones play sideways or upright. The rest of this section is the earlier plan.
 
 A web page cannot force this everywhere: Safari on iPhone does not support [locking screen orientation](https://web-platform-dx.github.io/web-features-explorer/features/screen-orientation-lock/).
 

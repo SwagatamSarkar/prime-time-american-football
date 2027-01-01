@@ -94,7 +94,7 @@ export function tackles(p) {
       if (p.kind === 'scrimmage' && !p.returning && p.rnd() < TUNE.roughness) flag(p, 'roughness', 'def', c.z);
       // fumbles: from scrimmage and on kickoff and punt returns, not while returning a turnover or a blocked kick
       const canFumble = p.kind === 'scrimmage' ? !p.returning : p.kind !== 'fieldgoal' && !p.blocked;
-      if (canFumble && p.rnd() < TUNE.fumble * (1.4 - c.r.skill)) {
+      if (canFumble && !p.friendly && p.rnd() < TUNE.fumble * (1.4 - c.r.skill)) {
         if (p.kind === 'punt') p.muffed = true;
         c.down = 1.2;
         return setLoose(p, c, [(p.rnd() - 0.5) * 9, (p.rnd() - 0.5) * 9], c.side);

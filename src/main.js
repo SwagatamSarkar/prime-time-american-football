@@ -7,6 +7,7 @@ import { createField } from './view.js';
 import { createTeams } from './team.js';
 import { playCamera, highCamera } from './director.js';
 import { createLearn } from './learn.js';
+import { createDodge } from './dodgeview.js';
 import { showIntro, wantsIntro } from './intro.js';
 import { DEFS, logo } from './brand.js';
 import { NFL } from './rules/nfl.js';
@@ -28,7 +29,8 @@ const read = () => { try { return localStorage.getItem('football-quality'); } ca
 const write = (v) => { try { localStorage.setItem('football-quality', v); } catch { /* private mode */ } };
 
 const state = {
-  screen: ['sample', 'field', 'learn'].includes(q.get('view')) ? q.get('view') : 'home',
+  screen: ['sample', 'field', 'learn', 'dodge'].includes(q.get('view')) ? q.get('view') : 'home',
+  starter: q.has('starter'),
   cam: q.get('cam') === 'high' ? 'high' : 'play',
   pose: POSES[q.get('pose')] ? q.get('pose') : 'stand',
   build: BUILDS[q.get('build')] ? q.get('build') : 'qb',
@@ -63,7 +65,7 @@ let work = 0, shown = 0;
 const restartStats = () => { stats.reset(); work = 0; shown = 0; $('readout').textContent = 'measuring…'; };
 
 // The gear shop's materials depend on the tier (no helmet shine on Low), so a tier change rebuilds it.
-let shop = null, field = null, teams = null, learn = null;
+let shop = null, field = null, teams = null, learn = null, dodge = null;
 const fieldCamera = new THREE.PerspectiveCamera(30, 1, 0.5, 600);
 
 function buildField() {
@@ -75,6 +77,7 @@ function buildField() {
   teams.update(0);
 }
 const dropLearn = () => { learn?.dispose(); learn = null; };
+const dropDodge = () => { dodge?.dispose(); dodge = null; };
 function dropField() { teams?.dispose(); field?.dispose(); teams = field = null; }
 
 function frameField() {
@@ -88,7 +91,7 @@ function frameField() {
 }
 
 function applyTier() {
-  dropField(); dropLearn(); player?.dispose(); player = null; shop?.dispose();
+  dropField(); dropLearn(); dropDodge(); player?.dispose(); player = null; shop?.dispose();
   shop = createGearShop({ env: tier() === 'low' ? null : stage.env, lite: tier() === 'low' });
   const t = tier();
   renderer.setPixelRatio(pixelRatioFor(t, devicePixelRatio, phone));
@@ -100,7 +103,8 @@ function applyTier() {
 
 /** Build what the screen on show needs. */
 function enter() {
-  if (state.screen === 'learn') { if (!learn) learn = createLearn({ dom: renderer.domElement, shop, low: tier() === 'low', high: tier() === 'high', lod: lodFor(tier()) }); learn.resize(); return; }
+  if (state.screen === 'dodge') { if (!dodge) dodge = createDodge({ dom: renderer.domElement, shop, low: tier() === 'low', high: tier() === 'high', lod: lodFor(tier()) }); dodge.resize(); return; }
+  if (state.screen === 'learn') { if (!learn) learn = createLearn({ starter: state.starter, dom: renderer.domElement, shop, low: tier() === 'low', high: tier() === 'high', lod: lodFor(tier()) }); learn.resize(); $('sound').setAttribute('aria-pressed', learn.sound.on); return; }
   if (state.screen === 'field' || state.screen === 'home') { if (!field) buildField(); frameField(); } else if (!player) { build(); frameCamera(); }
 }
 
@@ -139,6 +143,7 @@ function show() {
   $('sample').hidden = state.screen !== 'sample';
   $('field').hidden = state.screen !== 'field';
   $('learn').hidden = state.screen !== 'learn';
+  $('dodge').hidden = state.screen !== 'dodge';
   $('high').setAttribute('aria-pressed', state.cam === 'high');
   $('fieldDetail').setAttribute('aria-pressed', state.full);
   $('fieldDetail').hidden = tier() === 'low';
@@ -163,13 +168,15 @@ const choices = (host, table, key) => {
 choices('poses', POSES, 'pose');
 choices('builds', BUILDS, 'build');
 
-async function go(screen) {
+function go(screen) {
   state.screen = screen; enter(); show(); restartStats();
-  // Android can hold landscape in full screen; Safari on iPhone cannot, so the "turn your phone" screen covers that.
-  if (phone) try { await document.documentElement.requestFullscreen?.(); await window.screen.orientation?.lock?.('landscape'); } catch { /* not supported */ }
 }
-$('toLearn').onclick = () => go('learn');
+$('toLearn').onclick = () => { state.starter = false; go('learn'); };
+$('toStarter').onclick = () => { state.starter = true; go('learn'); };
 $('learnBack').onclick = () => { dropLearn(); home(); };
+$('sound').onclick = () => { learn.sound.unlock(); $('sound').setAttribute('aria-pressed', learn.sound.toggle()); };
+$('toDodge').onclick = () => go('dodge');
+$('dodgeBack').onclick = () => { dropDodge(); home(); };
 $('toSample').onclick = () => go('sample');
 $('toField').onclick = () => go('field');
 const home = () => { state.screen = 'home'; enter(); show(); };
@@ -198,6 +205,7 @@ function resize() {
   if (player) frameCamera();
   frameField();
   learn?.resize();
+  dodge?.resize();
   restartStats();
 }
 addEventListener('resize', resize);
@@ -207,13 +215,13 @@ if (q.get('ui') === '0') $('ui').hidden = true;
 resize(); applyTier(); enter(); show();
 if (wantsIntro(q, navigator.webdriver)) showIntro(() => {});
 
-const rotate = $('rotate');
 let last = performance.now(), frames = 0;
 renderer.setAnimationLoop((now) => {
   const gap = now - last, dt = Math.min(0.05, gap / 1000); last = now;
-  if (guard.blocked || getComputedStyle(rotate).display !== 'none') return; // paused behind the "turn your phone" screen
+  if (guard.blocked) return;
   const t0 = performance.now();
   if (state.screen === 'learn') { learn.update(dt); renderer.render(learn.scene, learn.camera); }
+  else if (state.screen === 'dodge') { dodge.update(dt); renderer.render(dodge.scene, dodge.camera); }
   else if (state.screen === 'field' || state.screen === 'home') { teams.update(dt); renderer.render(field.scene, fieldCamera); }
   else { if (!player) { build(); frameCamera(); } player.pose(POSES[state.pose], dt); renderer.render(scene, camera); }
   frames++;
@@ -225,5 +233,5 @@ renderer.setAnimationLoop((now) => {
   }
 });
 const countMeshes = (...roots) => { let n = 0; for (const r of roots) r.traverseVisible((o) => { if (o.isMesh) n++; }); return n; };
-window.__football = { state, lesson: () => learn?.info(), meshes: () => (state.screen === 'learn' ? countMeshes(learn.scene) : state.screen === 'field' || state.screen === 'home' ? countMeshes(field.scene) : countMeshes(player.figure.root, player.figure.body)),
+window.__football = { state, dodge: () => dodge?.info(), lesson: () => learn?.info(), meshes: () => (state.screen === 'learn' ? countMeshes(learn.scene) : state.screen === 'field' || state.screen === 'home' ? countMeshes(field.scene) : countMeshes(player.figure.root, player.figure.body)),
   players: () => teams?.players.map((p) => { const v = p.player.figure.head.getWorldPosition(new THREE.Vector3()).project(fieldCamera); return { unit: p.unit, x: v.x, y: v.y }; }) ?? [], get frames() { return frames; }, get tier() { return tier(); }, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }) };

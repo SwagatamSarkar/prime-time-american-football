@@ -1,4 +1,4 @@
-# Prime Time American Football v0.8.0
+# Prime Time American Football v0.9.0
 
 ![The Prime Time American Football logo](docs/screenshots/logo.jpg)
 
@@ -6,7 +6,7 @@
 
 **American football in your browser, presented like a TV broadcast.** A stylized 3D game (Three.js + Vite) on the Prime Time engine (pinned: v0.25.0). Nothing to install, no account, nothing sent anywhere. All teams and players are fictional.
 
-**New to football? Start with "Learn to play".** Play one drive on offense (a run, then a pass, then plays your coach suggests or any from the playbook) or on defense (steer one player and stop them). The screen shows what to press and when, says whether you were in time, and explains each result in everyday words. The computer plays on easy.
+**New to football? Start with "Starter game":** one drive from 25 yards, and any points win. Or "Learn to play": play one drive on offense (a run, then a pass, then plays your coach suggests or any from the playbook) or on defense (steer one player and stop them). The screen shows what to press and when, says whether you were in time, and explains each result in everyday words. The computer plays on easy.
 
 This is an early build: there is no full game yet.
 
@@ -34,13 +34,17 @@ This is an early build: there is no full game yet.
 
 ### On screen now
 - **Opening:** tap to start, the Prime Time Games ident, the game's logo, then the menu. Any tap or key moves on. Sound starts only after the first tap.
-- **Menu:** Learn to play, Player, Field, graphics level. Quick game is marked as coming soon.
+- **Menu:** Starter game, Learn to play, Break tackles, Player, Field, graphics level.
+- **Starter game:** one drive to win, with slower defenders, no turnovers or penalties and wider targets.
+- **Break tackles:** run for the end zone and swipe past tacklers one at a time, with a sprint and slow motion.
+- **Throwing and kicking:** hold to charge a pass; three presses for a field goal.
+- **Review:** after each play, what went right, what went wrong and what to try next. Sound cues, with a Sound button.
 - **Learn to play:** a guided drive from 30 yards out. Steer the runner, tap a receiver to throw, pick from your coach's suggestions or the whole playbook, kick. Or defend: pick a defense, chase, dive, switch players.
 - **Playbook:** 16 offensive plays and six defenses, each with a small diagram.
 - **Stadium:** a two-tier bowl with a crowd that cheers completed plays, both teams on their sidelines, sponsor boards with invented names, pylons and light towers.
 - **Animation:** throws, catches, tackles and dives, with a closer, lower view after the whistle.
 - **Prompts:** keys to hold, when to cut, throw or dive, and early, late or on-time feedback.
-- **Helps for beginners:** slower defenders, blocks that hold longer, slowed time while you pass or when it is time to press, lines showing where players will run, and no penalties until you have run and passed once.
+- **Helps for beginners:** slower defenders, blocks that hold longer, slightly slowed time while you pass or when it is time to press, lines showing where players will run, and no penalties until you have run and passed once.
 - **Player sample:** helmet and shoulder pads, five poses, three builds, home and away kits.
 - **Field and formation:** 22 players lined up, the play camera and a high view.
 - **Readout:** frame rate, draw calls and triangles, for checking a phone or laptop.
@@ -59,11 +63,13 @@ This is an early build: there is no full game yet.
 | Choose, snap, next | the buttons | Space or Enter for the gold button |
 | Steer your runner | drag anywhere (let go and he runs on his own) | arrows or WASD |
 | Defending: steer, dive, switch | drag; Dive; Switch or tap a teammate | arrows or WASD; Space; Q |
-| Throw | tap or click a receiver | 1 to 5, left to right |
+| Throw | hold on a receiver, lift when the bar is green | hold 1 to 5 (left to right), let go on green |
+| Kick | tap three times: start, power, aim | Space three times |
+| Break tackles | swipe left, right or up; hold Sprint | arrows; Space |
 
 In the player sample, drag to turn the player. On the field screen: High view, Full detail, Stats.
 
-Phones play sideways only.
+Phones can be held sideways or upright.
 
 ## Run it from source
 Node 22 or later.
@@ -86,6 +92,8 @@ npm run check      # everything, including browser checks (needs Playwright, see
 | `view.js`, `stadium.js`, `team.js`, `director.js`, `stage.js` | field, stands and crowd, players on it, cameras, lights |
 | `gear.js`, `helmet.js`, `shapes.js`, `rigfigures.js`, `roster.js`, `poses.js` | players |
 | `actions.js`, `playview.js` | throw, catch and tackle motion; a play on screen |
+| `dodge.js`, `dodgeview.js` | Break tackles |
+| `meters.js`, `commentary.js`, `smooth.js`, `sound.js` | throw and kick meters, the play review, smooth drawing, sound cues |
 | `diagram.js` | the playbook's pictures |
 | `intro.js`, `brand.js` | the opening, the lettering and logo |
 | `main.js`, `device.js`, `readout.js` | menu, device tiers, readout |
@@ -101,7 +109,7 @@ npm run check      # everything, including browser checks (needs Playwright, see
 - `LICENSE`: all rights reserved
 
 ## Not yet checked
-A real phone, frame rate, touch on a real screen, High graphics, Safari and Firefox. The crowd's movement has been checked only in still pictures. The guided drive has been tried only by automated checks and screenshots, not by a person, apart from one early try of the offense (0.4.0). The simulation's balance is compared with NFL averages quoted from memory; all of its figures are inside those ranges.
+A real phone, frame rate, touch on a real screen, High graphics, Safari and Firefox. The crowd's movement has been checked only in still pictures. The Starter game, Break tackles, the meters and the sounds have been checked only by automated checks and screenshots. The simulation's balance is compared with NFL averages quoted from memory; all of its figures are inside those ranges.
 
 ## Repo and licence
 https://github.com/SwagatamSarkar/prime-time-american-football. All rights reserved (see `LICENSE`).

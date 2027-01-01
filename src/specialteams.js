@@ -4,6 +4,7 @@ import { steer, chase, hold, carry, runReturn, contest, lock, nearest, dist, REA
 import { end, takeOver, setLoose } from './ending.js';
 import { flight, gauss } from './ball.js';
 import { fieldGoalDistance, fieldGoalOdds } from './kicks.js';
+import { needPower, ACCURATE } from './meters.js';
 
 const SPD = { K: 6.5, P: 6.5, H: 6, LS: 6, COV: 9.2, OL: 6.6, DL: 7.4, RET: 8.8, BLK: 7.8 };
 const spread = (n, half) => Array.from({ length: n }, (_, i) => -half + (2 * half * i) / (n - 1));
@@ -77,6 +78,14 @@ function boot(p) {
     const long = 45.5 + x(5.5);
     const to = [x(11), long];
     p.kick = { f: flight([0, -13], to, 4.1 + rnd() * 0.5, 1), t: 0 };
+    return;
+  }
+  // a person's kick is decided by their meter: enough power and straight enough
+  if (p.aim) {
+    const d = fieldGoalDistance(ballOn), far = p.aim.power >= needPower(d), straight = Math.abs(p.aim.accuracy) <= ACCURATE * (p.ease ?? 1);
+    const side = (p.aim.accuracy / (ACCURATE * (p.ease ?? 1))) * 2.6; // the posts are about 3 yards either side of the middle
+    // screen right is toward -x
+    p.kick = { f: flight([0, -8], [-Math.max(-8, Math.min(8, side)), 100 - ballOn + (far ? 10 : 4)], 1.4 + d / 45, 0.2), t: 0, good: far && straight };
     return;
   }
   // field goal or try: the odds say whether it is on target; the ball is flown there
